@@ -1,0 +1,57 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["driverAdapters"]
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model Card {
+  id         String   @id @default(uuid())
+  type       String   // 'trade' | 'knowledge' | 'social'
+  universeId String   // 'hacker' | 'art' | 'acg'
+  title      String
+  preview    String
+  content    String?
+  author     String
+  price      Float?
+  image      String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+model Chat {
+  id        String    @id @default(uuid())
+  name      String
+  avatar    String?
+  online    Boolean   @default(false)
+  lastMsg   String?
+  time      String?
+  messages  Message[]
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+}
+
+model Message {
+  id        String   @id @default(uuid())
+  text      String
+  sender    String   // 'user' | 'other' | 'system'
+  chatId    String
+  chat      Chat     @relation(fields: [chatId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  type      String   // 'like' | 'comment' | 'system'
+  text      String
+  time      String?
+  icon      String?
+  color     String?
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
