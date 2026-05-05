@@ -1,17 +1,18 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useUniverse } from '@/context/UniverseContext';
 import { cn } from '@/lib/utils';
 import { X, Bell, Heart, MessageSquare, Zap } from 'lucide-react';
+import { useNotifications } from '@/hooks';
 
 interface NotificationModalProps {
   isOpen: boolean;
   onClose: () => void;
 }
 
-const ICON_MAP: Record<string, any> = {
+const ICON_MAP: Record<string, React.ComponentType<any>> = {
   like: Heart,
   comment: MessageSquare,
   system: Zap,
@@ -19,30 +20,16 @@ const ICON_MAP: Record<string, any> = {
 
 export function NotificationModal({ isOpen, onClose }: NotificationModalProps) {
   const { theme } = useUniverse();
-  const [notifications, setNotifications] = useState<any[]>([]);
-
-  const fetchNotifications = async () => {
-    try {
-      const res = await fetch('/api/notifications');
-      const result = await res.json();
-      if (result.success) setNotifications(result.data);
-    } catch (err) {
-      console.error('Failed to fetch notifications:', err);
-    }
-  };
-
-  useEffect(() => {
-    if (isOpen) fetchNotifications();
-  }, [isOpen]);
+  const { notifications, refetch } = useNotifications();
 
   const markAllAsRead = async () => {
     try {
-      const res = await fetch('/api/notifications', {
+      await fetch('/api/notifications', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ read: true }),
       });
-      if (res.ok) fetchNotifications();
+      refetch();
     } catch (err) {
       console.error('Failed to mark all as read:', err);
     }
@@ -123,9 +110,9 @@ export function NotificationModal({ isOpen, onClose }: NotificationModalProps) {
                 </div>
               )}
             </div>
-            
+
             <div className="p-3 border-t border-current/10 text-center bg-white/5">
-              <button 
+              <button
                 onClick={markAllAsRead}
                 className="text-[10px] font-black uppercase tracking-[0.2em] opacity-50 hover:opacity-100 transition-opacity"
               >

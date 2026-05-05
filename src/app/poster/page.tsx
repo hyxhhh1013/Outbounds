@@ -3,10 +3,13 @@
 import { motion } from 'framer-motion';
 import { Sparkles, Globe, Zap, MessageSquare } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useUniverse } from '@/context/UniverseContext';
 
 export default function Poster() {
+  const { theme } = useUniverse();
+
   return (
-    <div className="min-h-screen bg-[#050505] flex items-center justify-center p-4 lg:p-8 font-sans overflow-hidden relative">
+    <div className={cn("min-h-screen bg-black flex items-center justify-center p-4 lg:p-8 font-sans overflow-hidden relative", theme.colors.foreground)}>
       {/* Background Effects */}
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,#3b82f610,transparent_60%)]" />
       <div className="absolute inset-0 bg-[linear-gradient(to_right,#8080800a_1px,transparent_1px),linear-gradient(to_bottom,#8080800a_1px,transparent_1px)] bg-[size:40px_40px] [mask-image:radial-gradient(ellipse_80%_80%_at_50%_50%,#000_30%,transparent_100%)]" />

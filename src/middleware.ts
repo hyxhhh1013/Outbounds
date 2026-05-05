@@ -29,7 +29,16 @@ function checkRateLimit(key: string): boolean {
   return true;
 }
 
+function logRequest(request: NextRequest) {
+  const { pathname } = request.nextUrl;
+  const method = request.method;
+  const timestamp = new Date().toISOString();
+  console.log(`[${timestamp}] ${method} ${pathname}`);
+}
+
 export function middleware(request: NextRequest) {
+  logRequest(request);
+
   const { pathname } = request.nextUrl;
 
   if (pathname.startsWith('/api/')) {

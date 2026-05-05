@@ -6,9 +6,11 @@ import { useUI } from '@/context/UIContext';
 import { useApp } from '@/context/AppContext';
 import { cn } from '@/lib/utils';
 import { X, ShieldCheck, ArrowRight } from 'lucide-react';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { LockedContent, UnlockedContent, DetailVisual } from './detail';
 import { Card } from '@/types';
+import { getAuthUserId } from '@/constants/user';
+import { api } from '@/lib/api';
 
 interface DetailModalProps {
   card: Card | null;
@@ -18,15 +20,52 @@ interface DetailModalProps {
 export function DetailModal({ card, onClose }: DetailModalProps) {
   const { theme, currentUniverse } = useUniverse();
   const { setIsChatOpen } = useUI();
-  const { setActiveChatUser, setInitialChatMessage, joinedGuilds, joinGuild } = useApp();
+  const { setActiveChatUser, setInitialChatMessage, joinedGuilds, joinGuild, reloadUser } = useApp();
   const [isUnlocked, setIsUnlocked] = useState(false);
   const [isJoining, setIsJoining] = useState(false);
   const [isChatting, setIsChatting] = useState(false);
+  const [checkingUnlock, setCheckingUnlock] = useState(true);
 
   const isMember = joinedGuilds.includes(currentUniverse);
+  const userId = getAuthUserId();
 
-  const handleUnlock = () => {
-    setIsUnlocked(true);
+  useEffect(() => {
+    if (!card || !userId) {
+      setCheckingUnlock(false);
+      return;
+    }
+
+    const checkUnlock = async () => {
+      try {
+        const res = await api.get<string[]>(`/api/cards/unlocked?userId=${userId}`);
+        if (res.success && res.data) {
+          setIsUnlocked(res.data.includes(card!.id));
+        }
+      } catch {
+        // default to locked
+      } finally {
+        setCheckingUnlock(false);
+      }
+    };
+
+    checkUnlock();
+  }, [card, userId]);
+
+  const handleUnlock = async () => {
+    if (!userId || !card) return;
+
+    try {
+      const res = await api.post('/api/cards/unlock', { userId, cardId: card.id });
+      if (res.success) {
+        setIsUnlocked(true);
+        await reloadUser();
+      } else {
+        alert(res.error || '解锁失败');
+      }
+    } catch (err) {
+      console.error('Failed to unlock card:', err);
+      alert('解锁失败，请检查余额');
+    }
   };
 
   const handlePrivateChat = () => {
@@ -42,7 +81,7 @@ export function DetailModal({ card, onClose }: DetailModalProps) {
     }, 800);
   };
 
-  const handleJoinGuild = () => {
+  const handleJoinGuild = async () => {
     if (isMember) {
       setIsChatOpen(true);
       handleClose();
@@ -50,6 +89,15 @@ export function DetailModal({ card, onClose }: DetailModalProps) {
     }
 
     setIsJoining(true);
+
+    if (userId) {
+      try {
+        await api.post('/api/guilds/join', { userId, universeId: currentUniverse });
+      } catch {
+        // fallback to local join
+      }
+    }
+
     setTimeout(() => {
       joinGuild(currentUniverse);
       setIsJoining(false);
@@ -58,6 +106,7 @@ export function DetailModal({ card, onClose }: DetailModalProps) {
 
   const handleClose = () => {
     setIsUnlocked(false);
+    setCheckingUnlock(true);
     onClose();
   };
 
@@ -124,16 +173,16 @@ export function DetailModal({ card, onClose }: DetailModalProps) {
                   </p>
 
                   <AnimatePresence mode="wait">
-                    {!isUnlocked ? (
+                    {!isUnlocked && !checkingUnlock ? (
                       <LockedContent card={card} onUnlock={handleUnlock} />
-                    ) : (
+                    ) : isUnlocked ? (
                       <UnlockedContent
                         card={card}
                         isMember={isMember}
                         isJoining={isJoining}
                         onJoinGuild={handleJoinGuild}
                       />
-                    )}
+                    ) : null}
                   </AnimatePresence>
                 </div>
               </div>
@@ -178,7 +227,7 @@ export function DetailModal({ card, onClose }: DetailModalProps) {
                 </div>
               )}
 
-              {!isUnlocked && (
+              {!isUnlocked && !checkingUnlock && (
                 <div className="mt-auto pt-8 border-t border-current/10 flex items-center justify-between">
                   <div className="hidden lg:flex items-center gap-2 opacity-30 text-[10px] uppercase font-black tracking-[0.3em]">
                     Outbounds Protocol v1.0 // Access Denied

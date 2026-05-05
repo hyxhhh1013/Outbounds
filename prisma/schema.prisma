@@ -10,6 +10,48 @@ datasource db {
   provider = "sqlite"
 }
 
+model User {
+  id              String          @id @default(cuid())
+  username        String          @unique
+  email           String          @unique
+  password        String
+  avatar          String?
+  coins           Int             @default(0)
+  privacySettings String?         @default("{}")
+  createdAt       DateTime        @default(now())
+
+  cards           Card[]
+  chats           Chat[]
+  notifications   Notification[]
+  unlockedCards   UserUnlockedCard[]
+  guilds          UserGuild[]
+}
+
+model UserUnlockedCard {
+  userId  String
+  cardId  String
+  user    User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  card    Card  @relation(fields: [cardId], references: [id], onDelete: Cascade)
+
+  @@id([userId, cardId])
+}
+
+model UserGuild {
+  userId   String
+  guildId  String
+  user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  guild    Guild  @relation(fields: [guildId], references: [id], onDelete: Cascade)
+
+  @@id([userId, guildId])
+}
+
+model Guild {
+  id         String      @id @default(uuid())
+  name       String      @unique
+  universeId String
+  users      UserGuild[]
+}
+
 model Card {
   id         String   @id @default(uuid())
   type       String   // 'trade' | 'knowledge' | 'social'
@@ -20,8 +62,11 @@ model Card {
   author     String
   price      Float?
   image      String?
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
+  userId     String?
+  user       User?             @relation(fields: [userId], references: [id])
+  unlockedBy UserUnlockedCard[]
+  createdAt  DateTime          @default(now())
+  updatedAt  DateTime          @updatedAt
 }
 
 model Chat {
@@ -31,6 +76,8 @@ model Chat {
   online    Boolean   @default(false)
   lastMsg   String?
   time      String?
+  userId    String?
+  user      User?     @relation(fields: [userId], references: [id])
   messages  Message[]
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
@@ -53,5 +100,7 @@ model Notification {
   icon      String?
   color     String?
   read      Boolean  @default(false)
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id])
   createdAt DateTime @default(now())
 }

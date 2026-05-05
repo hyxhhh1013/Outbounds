@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useUniverse } from '@/context/UniverseContext';
+import { useApp } from '@/context/AppContext';
 import { cn } from '@/lib/utils';
 import { X, Image as ImageIcon, Link as LinkIcon, Type, Hash, Send, Sparkles, Plus, DollarSign } from 'lucide-react';
 
@@ -13,6 +14,7 @@ interface PostModalProps {
 
 export function PostModal({ isOpen, onClose }: PostModalProps) {
   const { theme, currentUniverse } = useUniverse();
+  const { refreshCards } = useApp();
   const [content, setContent] = useState('');
   const [title, setTitle] = useState('');
   const [price, setPrice] = useState('');
@@ -27,7 +29,7 @@ export function PostModal({ isOpen, onClose }: PostModalProps) {
 
   const handleSubmit = async () => {
     if (!title.trim() || !content.trim()) return;
-    
+
     setIsSubmitting(true);
     try {
       const response = await fetch('/api/cards', {
@@ -42,21 +44,17 @@ export function PostModal({ isOpen, onClose }: PostModalProps) {
           preview: content.slice(0, 100) + (content.length > 100 ? '...' : ''),
           content,
           price: (type === 'knowledge' || type === 'trade') ? price : null,
-          author: 'Voyager_' + Math.floor(Math.random() * 10000), // Mock user for now
+          author: 'Voyager_' + Math.floor(Math.random() * 10000),
         }),
       });
-      
+
       const result = await response.json();
       if (result.success) {
         setTitle('');
         setContent('');
         setPrice('');
         onClose();
-        // For now, reloading is the only way to refresh the parent CardStack easily
-        // but we'll try to make it feel better by adding a small delay or just closing the modal first.
-        setTimeout(() => {
-          window.location.reload();
-        }, 500);
+        refreshCards();
       } else {
         alert('发布失败: ' + result.error);
       }
@@ -104,8 +102,8 @@ export function PostModal({ isOpen, onClose }: PostModalProps) {
                 </div>
                 <h3 className="text-xl font-black uppercase tracking-tighter italic">创建内容</h3>
               </div>
-              <button 
-                onClick={onClose} 
+              <button
+                onClick={onClose}
                 className="p-2 bg-white/5 hover:bg-white/10 rounded-full transition-all hover:scale-110 active:scale-95"
               >
                 <X className="w-5 h-5 opacity-60" />
@@ -123,7 +121,7 @@ export function PostModal({ isOpen, onClose }: PostModalProps) {
                     className={cn(
                       "flex-1 flex flex-col items-center gap-2 p-4 border transition-all",
                       theme.styles.borderRadius,
-                      type === t.id 
+                      type === t.id
                         ? cn(theme.colors.accent, theme.id === 'hacker' ? 'text-black' : 'text-white', "border-transparent")
                         : "bg-white/5 border-white/10 opacity-40 hover:opacity-100"
                     )}
@@ -138,7 +136,7 @@ export function PostModal({ isOpen, onClose }: PostModalProps) {
               <div className="space-y-6">
                 <div className="space-y-2">
                   <label className="text-[10px] font-black uppercase tracking-widest opacity-40">Title</label>
-                  <input 
+                  <input
                     type="text"
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
@@ -158,7 +156,7 @@ export function PostModal({ isOpen, onClose }: PostModalProps) {
                     </label>
                     <div className="relative">
                       <DollarSign className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 opacity-30" />
-                      <input 
+                      <input
                         type="number"
                         value={price}
                         onChange={(e) => setPrice(e.target.value)}
@@ -175,7 +173,7 @@ export function PostModal({ isOpen, onClose }: PostModalProps) {
 
                 <div className="space-y-2">
                   <label className="text-[10px] font-black uppercase tracking-widest opacity-40">Content</label>
-                  <textarea 
+                  <textarea
                     value={content}
                     onChange={(e) => setContent(e.target.value)}
                     placeholder={type === 'knowledge' ? "分享你的独到见解..." : type === 'trade' ? "描述你的宝贝细节..." : "此刻你在想什么？"}

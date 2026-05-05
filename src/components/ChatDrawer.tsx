@@ -5,10 +5,17 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useUniverse } from '@/context/UniverseContext';
 import { useApp } from '@/context/AppContext';
 import { cn } from '@/lib/utils';
-import { X, Search, MessageCircle, ChevronLeft } from 'lucide-react';
+import { X, Search, MessageCircle, ChevronLeft, User } from 'lucide-react';
 import { ChatList, ChatMessages, ChatInput } from './chat';
 import { api } from '@/lib/api';
 import { Chat, Message } from '@/types';
+import { useChats, useMessages } from '@/hooks';
+
+interface SearchUser {
+  id: string;
+  username: string;
+  avatar: string | null;
+}
 
 interface ChatDrawerProps {
   isOpen: boolean;
@@ -23,53 +30,28 @@ export function ChatDrawer({ isOpen, onClose }: ChatDrawerProps) {
     initialChatMessage, setInitialChatMessage
   } = useApp();
 
-  const [chats, setChats] = useState<Chat[]>([]);
-  const [messages, setMessages] = useState<Message[]>([]);
+  const { chats, refetch: refetchChats, createChat } = useChats();
+  const { messages, refetch: refetchMessages, sendMessage } = useMessages(activeChatId);
+
   const [inputValue, setInputValue] = useState('');
   const [isSending, setIsSending] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchResults, setSearchResults] = useState<SearchUser[]>([]);
+  const [isSearching, setIsSearching] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
-  const fetchChats = async () => {
-    try {
-      const res = await api.get<Chat[]>('/api/chats');
-      if (res.success && res.data) setChats(res.data);
-    } catch (err) {
-      console.error('Failed to fetch chats:', err);
-    }
-  };
-
+  // Refetch chats when the drawer opens
   useEffect(() => {
-    if (isOpen) fetchChats();
-  }, [isOpen]);
+    if (isOpen) refetchChats();
+  }, [isOpen, refetchChats]);
 
+  // Focus input when a chat is selected
   useEffect(() => {
     if (activeChatId && isOpen) {
       setTimeout(() => inputRef.current?.focus(), 300);
     }
   }, [activeChatId, isOpen]);
-
-  const fetchMessages = async () => {
-    if (!activeChatId) return;
-    try {
-      const res = await api.get<Message[]>(`/api/messages?chatId=${activeChatId}`);
-      if (res.success && res.data) setMessages(res.data);
-    } catch (err) {
-      console.error('Failed to fetch messages:', err);
-    }
-  };
-
-  useEffect(() => {
-    fetchMessages();
-  }, [activeChatId]);
-
-  const sendMessageToChat = async (chatId: string, text: string) => {
-    return api.post<Message>('/api/messages', {
-      text,
-      sender: 'user',
-      chatId,
-    });
-  };
 
   const handleSendMessage = async (textOverride?: string) => {
     const textToSend = textOverride || inputValue;
@@ -77,11 +59,15 @@ export function ChatDrawer({ isOpen, onClose }: ChatDrawerProps) {
 
     setIsSending(true);
     try {
-      const result = await sendMessageToChat(activeChatId, textToSend);
+      const result = await sendMessage({
+        text: textToSend,
+        sender: 'user',
+        chatId: activeChatId,
+      });
       if (result.success) {
         if (!textOverride) setInputValue('');
-        fetchMessages();
-        fetchChats();
+        refetchMessages();
+        refetchChats();
       }
     } catch (err) {
       console.error('Failed to send message:', err);
@@ -90,23 +76,75 @@ export function ChatDrawer({ isOpen, onClose }: ChatDrawerProps) {
     }
   };
 
+  // Search users
+  useEffect(() => {
+    if (!searchQuery.trim()) {
+      setSearchResults([]);
+      return;
+    }
+
+    const timer = setTimeout(async () => {
+      setIsSearching(true);
+      try {
+        const res = await api.get<SearchUser[]>(`/api/users/search?q=${encodeURIComponent(searchQuery)}`);
+        if (res.success && res.data) {
+          setSearchResults(res.data.filter(u => !chats.find(c => c.name === u.username)));
+        }
+      } catch (err) {
+        console.error('Failed to search users:', err);
+      } finally {
+        setIsSearching(false);
+      }
+    }, 300);
+
+    return () => clearTimeout(timer);
+  }, [searchQuery, chats]);
+
+  // Initiate chat with searched user
+  const handleStartChatWithUser = async (searchUser: SearchUser) => {
+    setSearchQuery('');
+    setSearchResults([]);
+
+    let existingChat = chats.find(c => c.name === searchUser.username);
+
+    if (existingChat) {
+      setActiveChatId(existingChat.id);
+    } else {
+      try {
+        const res = await createChat({
+          name: searchUser.username,
+          avatar: searchUser.avatar || searchUser.username[0],
+          online: true,
+        });
+        if (res.success && res.data) {
+          setActiveChatId(res.data.id);
+        }
+      } catch (err) {
+        console.error('Failed to create chat:', err);
+      }
+    }
+  };
+
+  // External chat initiation (from DetailModal contact button)
   useEffect(() => {
     if (isOpen && activeChatUser) {
       const handleExternalInitiation = async () => {
         let targetChatId: string | null = null;
 
+        // Check if a chat with this user already exists in state
         let existingChat = chats.find(c => c.name === activeChatUser);
 
         if (existingChat) {
           targetChatId = existingChat.id;
         } else {
+          // Fallback: fetch directly from API for fresh data
           try {
             const res = await api.get<Chat[]>('/api/chats');
             if (res.success && res.data) {
-              setChats(res.data);
               const foundChat = res.data.find((c) => c.name === activeChatUser);
               if (foundChat) {
                 targetChatId = foundChat.id;
+                await refetchChats(); // sync the hook state
               }
             }
           } catch (err) {
@@ -114,22 +152,23 @@ export function ChatDrawer({ isOpen, onClose }: ChatDrawerProps) {
           }
         }
 
+        // If no existing chat found, create a new one
         if (!targetChatId) {
           try {
-            const res = await api.post<Chat>('/api/chats', {
+            const res = await createChat({
               name: activeChatUser,
               avatar: activeChatUser[0],
               online: true
             });
             if (res.success && res.data) {
               targetChatId = res.data.id;
-              await fetchChats();
             }
           } catch (err) {
             console.error('Failed to create chat:', err);
           }
         }
 
+        // Switch to the target chat and optionally send the initial message
         if (targetChatId) {
           setActiveChatId(targetChatId);
 
@@ -137,10 +176,14 @@ export function ChatDrawer({ isOpen, onClose }: ChatDrawerProps) {
             setTimeout(async () => {
               try {
                 setIsSending(true);
-                const result = await sendMessageToChat(targetChatId!, initialChatMessage);
+                const result = await sendMessage({
+                  text: initialChatMessage,
+                  sender: 'user',
+                  chatId: targetChatId!,
+                });
                 if (result.success) {
-                  await fetchMessages();
-                  await fetchChats();
+                  await refetchMessages();
+                  await refetchChats();
                 }
               } catch (err) {
                 console.error('Failed to send initial private message:', err);
@@ -155,6 +198,7 @@ export function ChatDrawer({ isOpen, onClose }: ChatDrawerProps) {
 
       handleExternalInitiation();
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, activeChatUser]);
 
   const activeChatData = chats.find(c => c.id === activeChatId);
@@ -172,6 +216,8 @@ export function ChatDrawer({ isOpen, onClose }: ChatDrawerProps) {
   const handleClose = () => {
     setActiveChatId(null);
     setActiveChatUser(null);
+    setSearchQuery('');
+    setSearchResults([]);
     onClose();
   };
 
@@ -231,6 +277,8 @@ export function ChatDrawer({ isOpen, onClose }: ChatDrawerProps) {
                     <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 opacity-30" />
                     <input
                       type="text"
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
                       placeholder="搜索联系人..."
                       className={cn(
                         "w-full bg-white/5 border border-white/10 pl-12 pr-4 py-3 outline-none focus:border-current/30 transition-colors",
@@ -239,6 +287,34 @@ export function ChatDrawer({ isOpen, onClose }: ChatDrawerProps) {
                       )}
                     />
                   </div>
+
+                  {/* Search results */}
+                  {searchQuery.trim() && (
+                    <div className="mt-2 max-h-48 overflow-y-auto space-y-1">
+                      {isSearching ? (
+                        <div className="p-3 text-center text-[10px] opacity-40 font-bold uppercase tracking-widest">
+                          搜索中...
+                        </div>
+                      ) : searchResults.length > 0 ? (
+                        searchResults.map(user => (
+                          <button
+                            key={user.id}
+                            onClick={() => handleStartChatWithUser(user)}
+                            className="w-full flex items-center gap-3 p-3 rounded-xl hover:bg-white/5 transition-colors"
+                          >
+                            <div className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-xs font-bold">
+                              {user.avatar || user.username[0]}
+                            </div>
+                            <span className="text-sm font-bold">@{user.username}</span>
+                          </button>
+                        ))
+                      ) : (
+                        <div className="p-3 text-center text-[10px] opacity-30 font-bold uppercase tracking-widest">
+                          未找到用户
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
 
                 <ChatList

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useContext, useState, useMemo, useCallback } from 'react';
+import React, { createContext, useContext, useState, useMemo } from 'react';
 
 interface UIContextType {
   isChatOpen: boolean;
@@ -11,6 +11,8 @@ interface UIContextType {
   setIsProfileOpen: (open: boolean) => void;
   isNotifOpen: boolean;
   setIsNotifOpen: (open: boolean) => void;
+  isAuthOpen: boolean;
+  setIsAuthOpen: (open: boolean) => void;
 }
 
 const UIContext = createContext<UIContextType | undefined>(undefined);
@@ -20,6 +22,7 @@ export function UIProvider({ children }: { children: React.ReactNode }) {
   const [isPostOpen, setIsPostOpen] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [isNotifOpen, setIsNotifOpen] = useState(false);
+  const [isAuthOpen, setIsAuthOpen] = useState(false);
 
   const value = useMemo(() => ({
     isChatOpen,
@@ -30,7 +33,9 @@ export function UIProvider({ children }: { children: React.ReactNode }) {
     setIsProfileOpen,
     isNotifOpen,
     setIsNotifOpen,
-  }), [isChatOpen, isPostOpen, isProfileOpen, isNotifOpen]);
+    isAuthOpen,
+    setIsAuthOpen,
+  }), [isChatOpen, isPostOpen, isProfileOpen, isNotifOpen, isAuthOpen]);
 
   return (
     <UIContext.Provider value={value}>

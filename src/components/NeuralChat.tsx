@@ -6,13 +6,13 @@ import { Send, User, Bot, Sparkles, X, MessageSquare, Shield, Zap, Lock } from '
 import { useUniverse } from '@/context/UniverseContext';
 import { useApp } from '@/context/AppContext';
 import { cn } from '@/lib/utils';
+import { api } from '@/lib/api';
 
-interface Message {
+interface MessageData {
   id: string;
   text: string;
   sender: 'user' | 'system' | 'other';
-  timestamp: Date;
-  username?: string;
+  createdAt?: string | Date;
 }
 
 export function NeuralChat() {
@@ -20,48 +20,50 @@ export function NeuralChat() {
   const { joinedGuilds } = useApp();
   const [isOpen, setIsOpen] = useState(false);
   const [activeChannel, setActiveChannel] = useState<'public' | 'guild'>('public');
+  const [chatId, setChatId] = useState<string | null>(null);
 
   const isMember = joinedGuilds.includes(currentUniverse);
 
-  const [publicMessages, setPublicMessages] = useState<Message[]>([]);
-  const [guildMessages, setGuildMessages] = useState<Message[]>([]);
+  const [publicMessages, setPublicMessages] = useState<MessageData[]>([]);
+  const [guildMessages, setGuildMessages] = useState<MessageData[]>([]);
   const [inputValue, setInputValue] = useState('');
   const [isTyping, setIsTyping] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
 
+  // Fetch neural chat messages on mount / open
   useEffect(() => {
-    setPublicMessages([
-      {
-        id: '1',
-        text: `欢迎接入界外神经链接。当前波段：[ROOT_TERMINAL]`,
-        sender: 'system',
-        timestamp: new Date(),
-      },
-      {
-        id: '2',
-        text: "有人在吗？刚在「艺术宇宙」发现了一个绝美的生成节点！",
-        sender: 'other',
-        username: 'Neon_Pulse',
-        timestamp: new Date(Date.now() - 1000 * 60 * 5),
+    const fetchNeural = async () => {
+      try {
+        const res = await api.get<{ chatId: string; messages: MessageData[] }>('/api/neural');
+        if (res.success && res.data) {
+          setChatId(res.data.chatId);
+          setPublicMessages(res.data.messages);
+        }
+      } catch (err) {
+        console.error('Failed to fetch neural chat:', err);
       }
-    ]);
+    };
 
+    if (isOpen) {
+      fetchNeural();
+    }
+  }, [isOpen]);
+
+  // Set initial guild messages per universe
+  useEffect(() => {
     setGuildMessages([
       {
-        id: 'g1',
+        id: 'g-system-1',
         text: `身份验证成功。欢迎回来，${currentUniverse === 'hacker' ? '核心节点成员' : currentUniverse === 'art' ? '资深藏家' : '契约者'}。`,
         sender: 'system',
-        timestamp: new Date(),
       },
       {
-        id: 'g2',
-        text: currentUniverse === 'hacker' ? "今晚 22:00 有新的协议注入，记得同步。" : 
-              currentUniverse === 'art' ? "这批草图的线条感真不错，有达芬奇的味道。" : 
+        id: 'g-system-2',
+        text: currentUniverse === 'hacker' ? "今晚 22:00 有新的协议注入，记得同步。" :
+              currentUniverse === 'art' ? "这批草图的线条感真不错，有达芬奇的味道。" :
               "团长，明天的副本还缺一个奶妈，有人来吗？",
         sender: 'other',
-        username: 'Admin_Zero',
-        timestamp: new Date(Date.now() - 1000 * 60 * 10),
-      }
+      },
     ]);
   }, [currentUniverse]);
 
@@ -73,33 +75,44 @@ export function NeuralChat() {
     }
   }, [messages, isOpen]);
 
-  const handleSend = () => {
+  const handleSend = async () => {
     if (!inputValue.trim()) return;
 
-    const newMessage: Message = {
-      id: Date.now().toString(),
+    const tempId = Date.now().toString();
+    const newMessage: MessageData = {
+      id: tempId,
       text: inputValue,
       sender: 'user',
-      timestamp: new Date(),
     };
 
     if (activeChannel === 'public') {
-      setPublicMessages([...publicMessages, newMessage]);
+      setPublicMessages(prev => [...prev, newMessage]);
     } else {
-      setGuildMessages([...guildMessages, newMessage]);
+      setGuildMessages(prev => [...prev, newMessage]);
     }
-    
+
     setInputValue('');
     setIsTyping(true);
 
+    if (activeChannel === 'public' && chatId) {
+      try {
+        await api.post('/api/messages', {
+          text: newMessage.text,
+          sender: 'user',
+          chatId,
+        });
+      } catch (err) {
+        console.error('Failed to send message:', err);
+      }
+    }
+
     setTimeout(() => {
-      const systemResponse: Message = {
+      const systemResponse: MessageData = {
         id: (Date.now() + 1).toString(),
         text: activeChannel === 'public' ? "同步成功。信息已广播至当前宇宙维度。" : "加密信息已存证至公会私有账本。",
         sender: 'system',
-        timestamp: new Date(),
       };
-      
+
       if (activeChannel === 'public') {
         setPublicMessages(prev => [...prev, systemResponse]);
       } else {
@@ -146,7 +159,7 @@ export function NeuralChat() {
             )}
           >
             <div className="flex border-b border-white/5">
-              <button 
+              <button
                 onClick={() => setActiveChannel('public')}
                 className={cn(
                   "flex-1 py-4 text-[10px] font-black uppercase tracking-widest transition-all relative overflow-hidden",
@@ -158,7 +171,7 @@ export function NeuralChat() {
                   <motion.div layoutId="activeTab" className={cn("absolute bottom-0 left-1/2 -translate-x-1/2 w-8 h-0.5", theme.id === 'hacker' ? "bg-[#2de38e]" : "bg-current")} />
                 )}
               </button>
-              <button 
+              <button
                 onClick={() => setActiveChannel('guild')}
                 className={cn(
                   "flex-1 py-4 text-[10px] font-black uppercase tracking-widest transition-all relative overflow-hidden",
@@ -182,7 +195,7 @@ export function NeuralChat() {
                   {activeChannel === 'public' ? 'Global Link' : 'Universe Link'}
                 </h3>
               </div>
-              <button 
+              <button
                 onClick={() => setIsOpen(false)}
                 className="p-1 rounded-lg hover:bg-white/5 transition-opacity opacity-40 hover:opacity-100"
               >
@@ -190,7 +203,7 @@ export function NeuralChat() {
               </button>
             </div>
 
-            <div 
+            <div
               ref={scrollRef}
               className="flex-1 overflow-y-auto p-6 space-y-4 scrollbar-hide"
             >
@@ -206,7 +219,7 @@ export function NeuralChat() {
                 >
                   <div className={cn(
                     "px-4 py-3 rounded-2xl text-xs leading-relaxed",
-                    msg.sender === 'user' 
+                    msg.sender === 'user'
                       ? cn(theme.colors.primary, "rounded-tr-none")
                       : "bg-white/5 border border-white/5 rounded-tl-none"
                   )}>
@@ -214,7 +227,7 @@ export function NeuralChat() {
                   </div>
                 </motion.div>
               ))}
-              
+
               {isTyping && (
                 <div className="flex items-center gap-2 text-[10px] opacity-40 italic ml-1">
                   正在输入...

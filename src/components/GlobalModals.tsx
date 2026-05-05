@@ -3,28 +3,33 @@
 import dynamic from 'next/dynamic';
 import { useUI } from '@/context/UIContext';
 
-const ChatDrawer = dynamic(() => 
+const ChatDrawer = dynamic(() =>
   import('./ChatDrawer').then(mod => ({ default: mod.ChatDrawer })),
   { ssr: false }
 );
 
-const NotificationModal = dynamic(() => 
+const NotificationModal = dynamic(() =>
   import('./NotificationModal').then(mod => ({ default: mod.NotificationModal })),
   { ssr: false }
 );
 
-const ProfileDrawer = dynamic(() => 
+const ProfileDrawer = dynamic(() =>
   import('./ProfileDrawer').then(mod => ({ default: mod.ProfileDrawer })),
   { ssr: false }
 );
 
-const PostModal = dynamic(() => 
+const PostModal = dynamic(() =>
   import('./PostModal').then(mod => ({ default: mod.PostModal })),
   { ssr: false }
 );
 
+const AuthModal = dynamic(() =>
+  import('./AuthModal').then(mod => ({ default: mod.AuthModal })),
+  { ssr: false }
+);
+
 export function GlobalModals() {
-  const { 
+  const {
     isChatOpen, setIsChatOpen,
     isNotifOpen, setIsNotifOpen,
     isProfileOpen, setIsProfileOpen,
@@ -37,6 +42,7 @@ export function GlobalModals() {
       {isNotifOpen && <NotificationModal isOpen={isNotifOpen} onClose={() => setIsNotifOpen(false)} />}
       {isProfileOpen && <ProfileDrawer isOpen={isProfileOpen} onClose={() => setIsProfileOpen(false)} />}
       {isPostOpen && <PostModal isOpen={isPostOpen} onClose={() => setIsPostOpen(false)} />}
+      <AuthModal />
     </>
   );
 }

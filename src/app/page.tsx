@@ -10,6 +10,7 @@ import { Header } from '@/components/Header';
 import { BackgroundEffect } from '@/components/BackgroundEffect';
 import { NeuralChat } from '@/components/NeuralChat';
 import { UniverseStatus } from '@/components/UniverseStatus';
+import { Navigation } from '@/components/Navigation';
 
 export default function Home() {
   const { currentUniverse, theme, warp } = useUniverse();
@@ -58,6 +59,10 @@ export default function Home() {
 
       <NeuralChat />
       <UniverseStatus />
+
+      <div className="md:hidden">
+        <Navigation />
+      </div>
 
       <motion.button
         whileHover={{ scale: 1.05 }}
