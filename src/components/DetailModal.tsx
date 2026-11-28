@@ -123,13 +123,16 @@ export function DetailModal({ card, onClose }: DetailModalProps) {
           />
 
           <motion.div
+            role="dialog"
+            aria-modal="true"
+            aria-label={card.title}
             initial={{ y: "100%", opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: "100%", opacity: 0 }}
             transition={{ type: "spring", damping: 25, stiffness: 200 }}
             className={cn(
               "relative w-full max-w-lg lg:max-w-3xl max-h-[85vh] overflow-hidden flex flex-col",
-              theme.colors.card,
+              theme.id === 'hacker' ? 'bg-[#0d0d12]/96' : theme.id === 'art' ? 'bg-[#fbf9f5]/98' : 'bg-[#fff7fa]/98',
               theme.colors.foreground,
               theme.id === 'acg' ? "rounded-t-[3rem] sm:rounded-[3rem]" : "rounded-3xl",
               theme.styles.borderWidth,
@@ -139,8 +142,15 @@ export function DetailModal({ card, onClose }: DetailModalProps) {
             )}
           >
             <button
+              type="button"
+              aria-label="关闭卡片详情"
               onClick={handleClose}
-              className="absolute top-4 right-4 lg:top-6 lg:right-6 z-[110] p-2 rounded-full bg-black/20 backdrop-blur-md border border-white/10 opacity-60 hover:opacity-100 transition-all hover:scale-110 active:scale-95"
+              className={cn(
+                "absolute top-4 right-4 lg:top-6 lg:right-6 z-[110] p-2 rounded-full backdrop-blur-md border transition-all hover:scale-110 active:scale-95 cursor-pointer",
+                theme.id === 'hacker'
+                  ? 'bg-white/10 border-white/15 text-white/80 hover:text-white'
+                  : 'bg-black/8 border-black/15 text-current hover:bg-black/15',
+              )}
             >
               <X className="w-5 h-5 lg:w-6 lg:h-6" />
             </button>
@@ -149,7 +159,7 @@ export function DetailModal({ card, onClose }: DetailModalProps) {
 
             <div className="flex flex-col h-full overflow-hidden p-6 lg:p-10 lg:pt-12">
               <div className="space-y-6 overflow-y-auto pr-2 custom-scrollbar flex-1 pb-8">
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-3 pr-10">
                   <span className={cn(
                     "px-3 py-1 text-xs font-black uppercase tracking-widest",
                     theme.colors.accent,
@@ -158,8 +168,8 @@ export function DetailModal({ card, onClose }: DetailModalProps) {
                   )}>
                     {card.type}
                   </span>
-                  <div className="flex items-center gap-2 ml-auto text-[10px] font-bold opacity-30 uppercase tracking-[0.2em]">
-                    <ShieldCheck className="w-3 h-3" /> 加密协议
+                  <div className="flex items-center gap-1.5 ml-auto text-[10px] font-bold opacity-65 uppercase tracking-[0.18em]">
+                    <ShieldCheck className="w-3.5 h-3.5" /> 加密协议
                   </div>
                 </div>
 

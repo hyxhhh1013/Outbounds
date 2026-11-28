@@ -86,12 +86,12 @@ export const THEMES: Record<UniverseType, ThemeConfig> = {
     slogan: 'LOVE & DREAMS',
     colors: {
       background: 'bg-gradient-to-br from-[#ffdce0] via-[#ffeef0] to-[#e6f0ff]',
-      foreground: 'text-[#ff6b9d]',
-      primary: 'border-[#ff94b4]',
-      accent: 'bg-[#ff94b4]',
-      card: 'bg-white/80',
-      nav: 'bg-white/60',
-      border: 'border-[#ff94b4]/20',
+      foreground: 'text-[#831843]',
+      primary: 'border-[#f472b6]/55',
+      accent: 'bg-[#ec4899]',
+      card: 'bg-white/95',
+      nav: 'bg-white/85',
+      border: 'border-[#f472b6]/30',
     },
     fonts: {
       sans: 'font-sans',

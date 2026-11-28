@@ -70,10 +70,29 @@ export default function Home() {
           </div>
         </motion.div>
 
-        <div className="w-full flex justify-center pb-8">
+        <div className="w-full flex flex-col items-center gap-6 pb-8">
           <div className="w-full max-w-[500px]">
             <CardStack />
           </div>
+
+          <motion.button
+            type="button"
+            aria-label="随机破茧跃迁至另一宇宙"
+            whileHover={{ scale: 1.04 }}
+            whileTap={{ scale: 0.96 }}
+            onClick={warp}
+            disabled={hasOverlayOpen}
+            className={cn(
+              "px-9 py-3.5 rounded-full shadow-2xl flex items-center justify-center gap-2.5 transition-all duration-300 cursor-pointer",
+              theme.colors.accent,
+              currentUniverse === 'hacker' ? "text-black" : "text-white",
+              "hover:brightness-110 border border-white/15 backdrop-blur-xl",
+              hasOverlayOpen && "opacity-0 pointer-events-none"
+            )}
+          >
+            <Sparkles className="w-4 h-4" />
+            <span className="font-bold uppercase tracking-widest text-xs">破茧 / Warp</span>
+          </motion.button>
         </div>
       </div>
 
@@ -83,25 +102,6 @@ export default function Home() {
       <div className="md:hidden">
         <Navigation />
       </div>
-
-      <motion.button
-        type="button"
-        aria-label="随机破茧跃迁至另一宇宙"
-        whileHover={{ scale: 1.05 }}
-        whileTap={{ scale: 0.95 }}
-        onClick={warp}
-        disabled={hasOverlayOpen}
-        className={cn(
-          "fixed bottom-28 md:bottom-8 left-1/2 -translate-x-1/2 z-[35] px-8 py-3.5 rounded-full shadow-2xl flex items-center justify-center gap-2.5 transition-all duration-300 cursor-pointer",
-          theme.colors.accent,
-          currentUniverse === 'hacker' ? "text-black" : "text-white",
-          "hover:brightness-110 border border-white/15 backdrop-blur-xl",
-          hasOverlayOpen && "opacity-0 pointer-events-none translate-y-4"
-        )}
-      >
-        <Sparkles className="w-4 h-4" />
-        <span className="font-bold uppercase tracking-widest text-xs">破茧 / Warp</span>
-      </motion.button>
     </main>
   );
 }

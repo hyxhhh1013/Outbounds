@@ -157,10 +157,12 @@ export function NeuralChat() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 20, scale: 0.95 }}
             className={cn(
-              "fixed bottom-28 right-8 z-40 w-[360px] h-[520px] flex flex-col overflow-hidden",
-              "border shadow-2xl",
-              theme.colors.card,
-              "rounded-3xl bg-opacity-95 backdrop-blur-2xl px-2"
+              'fixed bottom-28 right-5 md:right-8 z-[110] w-[340px] sm:w-[360px] h-[500px] flex flex-col overflow-hidden border shadow-2xl rounded-3xl backdrop-blur-2xl px-2',
+              currentUniverse === 'hacker'
+                ? 'bg-[#0d0e13]/96 border-white/15 text-white'
+                : currentUniverse === 'art'
+                  ? 'bg-[#fbf9f5]/98 border-black/15 text-[#1a1a1a]'
+                  : 'bg-[#fff7fa]/98 border-[#f472b6]/45 text-[#831843]',
             )}
           >
             <div className="flex border-b border-white/5">

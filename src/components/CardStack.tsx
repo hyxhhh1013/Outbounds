@@ -107,7 +107,7 @@ export function CardStack() {
 
   return (
     <>
-      <div className="relative w-full h-[500px] lg:h-[580px] flex items-center justify-center perspective-1000 group/stack">
+      <div className="relative w-full h-[440px] lg:h-[490px] flex items-center justify-center perspective-1000 group/stack">
         <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 flex justify-between px-4 pointer-events-none opacity-0 group-hover/stack:opacity-100 transition-opacity duration-500">
           <div className="flex flex-col items-center gap-2 opacity-25">
             <div className="w-10 h-10 rounded-full border border-current flex items-center justify-center italic font-serif">P</div>
