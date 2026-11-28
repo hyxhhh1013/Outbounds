@@ -13,6 +13,8 @@ interface UIContextType {
   setIsNotifOpen: (open: boolean) => void;
   isAuthOpen: boolean;
   setIsAuthOpen: (open: boolean) => void;
+  isPassportOpen: boolean;
+  setIsPassportOpen: (open: boolean) => void;
 }
 
 const UIContext = createContext<UIContextType | undefined>(undefined);
@@ -23,25 +25,27 @@ export function UIProvider({ children }: { children: React.ReactNode }) {
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [isNotifOpen, setIsNotifOpen] = useState(false);
   const [isAuthOpen, setIsAuthOpen] = useState(false);
+  const [isPassportOpen, setIsPassportOpen] = useState(false);
 
-  const value = useMemo(() => ({
-    isChatOpen,
-    setIsChatOpen,
-    isPostOpen,
-    setIsPostOpen,
-    isProfileOpen,
-    setIsProfileOpen,
-    isNotifOpen,
-    setIsNotifOpen,
-    isAuthOpen,
-    setIsAuthOpen,
-  }), [isChatOpen, isPostOpen, isProfileOpen, isNotifOpen, isAuthOpen]);
-
-  return (
-    <UIContext.Provider value={value}>
-      {children}
-    </UIContext.Provider>
+  const value = useMemo(
+    () => ({
+      isChatOpen,
+      setIsChatOpen,
+      isPostOpen,
+      setIsPostOpen,
+      isProfileOpen,
+      setIsProfileOpen,
+      isNotifOpen,
+      setIsNotifOpen,
+      isAuthOpen,
+      setIsAuthOpen,
+      isPassportOpen,
+      setIsPassportOpen,
+    }),
+    [isChatOpen, isPostOpen, isProfileOpen, isNotifOpen, isAuthOpen, isPassportOpen],
   );
+
+  return <UIContext.Provider value={value}>{children}</UIContext.Provider>;
 }
 
 export const useUI = () => {

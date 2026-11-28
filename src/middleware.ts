@@ -48,8 +48,9 @@ export function middleware(request: NextRequest) {
   if (pathname.startsWith('/api/')) {
     const ip = getClientIp(request);
     const isAuth = pathname.startsWith('/api/auth/');
-    const key = isAuth ? `auth:${ip}` : `api:${ip}`;
-    const limit = isAuth ? RATE_LIMIT_MAX_AUTH : RATE_LIMIT_MAX_API;
+    const isNeuralAi = pathname.startsWith('/api/neural/chat');
+    const key = isAuth ? `auth:${ip}` : isNeuralAi ? `ai:${ip}` : `api:${ip}`;
+    const limit = isAuth || isNeuralAi ? RATE_LIMIT_MAX_AUTH : RATE_LIMIT_MAX_API;
 
     if (!checkRateLimit(key, limit)) {
       return NextResponse.json(

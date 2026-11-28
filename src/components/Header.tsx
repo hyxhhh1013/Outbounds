@@ -6,7 +6,7 @@ import { useUI } from '@/context/UIContext';
 import { useApp } from '@/context/AppContext';
 import { UniverseType } from '@/constants/themes';
 import { cn } from '@/lib/utils';
-import { User, Bell, Plus, ArrowUpRight, Terminal, Palette, Sparkles } from 'lucide-react';
+import { User, Bell, Plus, ArrowUpRight, Terminal, Palette, Sparkles, Zap } from 'lucide-react';
 import { motion, useScroll, useMotionValueEvent } from 'framer-motion';
 
 const UNIVERSE_TABS: Array<{ id: UniverseType; label: string; icon: React.ComponentType<{ className?: string }> }> = [
@@ -23,8 +23,9 @@ export function Header() {
     setIsNotifOpen,
     setIsProfileOpen,
     setIsAuthOpen,
+    setIsPassportOpen,
   } = useUI();
-  const { setActiveChatUser, setActiveChatId, user } = useApp();
+  const { setActiveChatUser, setActiveChatId, user, warpEnergy } = useApp();
   const [isHidden, setIsHidden] = useState(false);
 
   const handleProfileClick = () => {
@@ -172,6 +173,21 @@ export function Header() {
 
       {/* 右侧操作与主站回链 */}
       <div className="flex items-center gap-2 sm:gap-2.5">
+        <button
+          type="button"
+          onClick={() => setIsPassportOpen(true)}
+          aria-label="打开我的跨界护照与破茧能量"
+          className={cn(
+            'inline-flex items-center gap-1.5 h-9 px-3 rounded-full border text-xs font-mono font-bold transition-all cursor-pointer',
+            iconBtnClass,
+          )}
+          title="查看跨界护照、探索分布与破茧能量"
+        >
+          <Zap className="w-3.5 h-3.5 fill-current" />
+          <span>{warpEnergy}</span>
+          <span className="hidden sm:inline opacity-75 font-sans text-[11px]">护照</span>
+        </button>
+
         <a
           href="https://hyxhhh.site/"
           target="_blank"

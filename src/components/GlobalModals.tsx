@@ -28,12 +28,18 @@ const AuthModal = dynamic(() =>
   { ssr: false }
 );
 
+const PassportModal = dynamic(() =>
+  import('./PassportModal').then(mod => ({ default: mod.PassportModal })),
+  { ssr: false }
+);
+
 export function GlobalModals() {
   const {
     isChatOpen, setIsChatOpen,
     isNotifOpen, setIsNotifOpen,
     isProfileOpen, setIsProfileOpen,
-    isPostOpen, setIsPostOpen
+    isPostOpen, setIsPostOpen,
+    isPassportOpen, setIsPassportOpen,
   } = useUI();
 
   return (
@@ -42,6 +48,7 @@ export function GlobalModals() {
       {isNotifOpen && <NotificationModal isOpen={isNotifOpen} onClose={() => setIsNotifOpen(false)} />}
       {isProfileOpen && <ProfileDrawer isOpen={isProfileOpen} onClose={() => setIsProfileOpen(false)} />}
       {isPostOpen && <PostModal isOpen={isPostOpen} onClose={() => setIsPostOpen(false)} />}
+      {isPassportOpen && <PassportModal isOpen={isPassportOpen} onClose={() => setIsPassportOpen(false)} />}
       <AuthModal />
     </>
   );

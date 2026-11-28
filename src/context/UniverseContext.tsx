@@ -4,11 +4,18 @@ import React, { createContext, useContext, useState, useMemo } from 'react';
 import { THEMES, UniverseType, ThemeConfig } from '@/constants/themes';
 import { WarpTransition } from '@/components/WarpTransition';
 
+interface WarpEvent {
+  from: UniverseType;
+  to: UniverseType;
+  id: number;
+}
+
 interface UniverseContextType {
   currentUniverse: UniverseType;
   theme: ThemeConfig;
   switchUniverse: (type: UniverseType) => void;
   warp: () => void;
+  warpEvent: WarpEvent | null;
 }
 
 const UniverseContext = createContext<UniverseContextType | undefined>(undefined);
@@ -17,6 +24,7 @@ export function UniverseProvider({ children }: { children: React.ReactNode }) {
   const [currentUniverse, setCurrentUniverse] = useState<UniverseType>('hacker');
   const [isWarping, setIsWarping] = useState(false);
   const [pendingUniverse, setPendingUniverse] = useState<UniverseType | null>(null);
+  const [warpEvent, setWarpEvent] = useState<WarpEvent | null>(null);
 
   const switchUniverse = (type: UniverseType) => {
     setCurrentUniverse(type);
@@ -32,8 +40,11 @@ export function UniverseProvider({ children }: { children: React.ReactNode }) {
 
   const handleWarpComplete = () => {
     if (pendingUniverse) {
-      setCurrentUniverse(pendingUniverse);
+      const from = currentUniverse;
+      const to = pendingUniverse;
+      setCurrentUniverse(to);
       setPendingUniverse(null);
+      setWarpEvent({ from, to, id: Date.now() });
     }
     setIsWarping(false);
   };
@@ -45,7 +56,8 @@ export function UniverseProvider({ children }: { children: React.ReactNode }) {
     theme,
     switchUniverse,
     warp,
-  }), [currentUniverse, theme]);
+    warpEvent,
+  }), [currentUniverse, theme, warpEvent]);
 
   return (
     <UniverseContext.Provider value={value}>

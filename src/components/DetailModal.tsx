@@ -5,7 +5,7 @@ import { useUniverse } from '@/context/UniverseContext';
 import { useUI } from '@/context/UIContext';
 import { useApp } from '@/context/AppContext';
 import { cn } from '@/lib/utils';
-import { X, ShieldCheck, ArrowRight } from 'lucide-react';
+import { X, ShieldCheck, ArrowRight, Languages, MessageCircleHeart } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { LockedContent, UnlockedContent, DetailVisual } from './detail';
 import { Card } from '@/types';
@@ -18,9 +18,18 @@ interface DetailModalProps {
 }
 
 export function DetailModal({ card, onClose }: DetailModalProps) {
-  const { theme, currentUniverse } = useUniverse();
+  const { theme, currentUniverse, warp } = useUniverse();
   const { setIsChatOpen } = useUI();
-  const { setActiveChatUser, setInitialChatMessage, joinedGuilds, joinGuild, reloadUser } = useApp();
+  const {
+    setActiveChatUser,
+    setInitialChatMessage,
+    joinedGuilds,
+    joinGuild,
+    unlockedCardIds,
+    unlockCardWithEnergy,
+    triggerNeural,
+    homeUniverse,
+  } = useApp();
   const [isUnlocked, setIsUnlocked] = useState(false);
   const [isJoining, setIsJoining] = useState(false);
   const [isChatting, setIsChatting] = useState(false);
@@ -30,7 +39,19 @@ export function DetailModal({ card, onClose }: DetailModalProps) {
   const userId = getAuthUserId();
 
   useEffect(() => {
-    if (!card || !userId) {
+    if (!card) {
+      setCheckingUnlock(false);
+      return;
+    }
+
+    if (unlockedCardIds.includes(card.id)) {
+      setIsUnlocked(true);
+      setCheckingUnlock(false);
+      return;
+    }
+
+    if (!userId) {
+      setIsUnlocked(false);
       setCheckingUnlock(false);
       return;
     }
@@ -39,33 +60,32 @@ export function DetailModal({ card, onClose }: DetailModalProps) {
       try {
         const res = await api.get<string[]>(`/api/cards/unlocked?userId=${userId}`);
         if (res.success && res.data) {
-          setIsUnlocked(res.data.includes(card!.id));
+          setIsUnlocked(res.data.includes(card.id));
         }
       } catch {
-        // default to locked
+        setIsUnlocked(false);
       } finally {
         setCheckingUnlock(false);
       }
     };
 
     checkUnlock();
-  }, [card, userId]);
+  }, [card, userId, unlockedCardIds]);
 
   const handleUnlock = async () => {
-    if (!userId || !card) return;
-
-    try {
-      const res = await api.post('/api/cards/unlock', { userId, cardId: card.id });
-      if (res.success) {
-        setIsUnlocked(true);
-        await reloadUser();
-      } else {
-        alert(res.error || '解锁失败');
+    if (!card) return;
+    const ok = unlockCardWithEnergy(card.id, 20);
+    if (ok) {
+      setIsUnlocked(true);
+      if (userId) {
+        api.post('/api/cards/unlock', { userId, cardId: card.id }).catch(() => {});
       }
-    } catch (err) {
-      console.error('Failed to unlock card:', err);
-      alert('解锁失败，请检查余额');
     }
+  };
+
+  const handleWarpToEarn = () => {
+    handleClose();
+    warp();
   };
 
   const handlePrivateChat = () => {
@@ -182,9 +202,55 @@ export function DetailModal({ card, onClose }: DetailModalProps) {
                     {card.preview}
                   </p>
 
+                  {/* AI 跨圈转译 / 破冰快捷入口 */}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        triggerNeural('translate', card);
+                        handleClose();
+                      }}
+                      className={cn(
+                        'inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-bold border transition-all cursor-pointer active:scale-95',
+                        theme.id === 'hacker'
+                          ? 'border-emerald-400/35 bg-emerald-400/10 text-emerald-300 hover:bg-emerald-400/20'
+                          : theme.id === 'art'
+                            ? 'border-black/15 bg-black/[0.04] text-[#1a1a1a] hover:bg-black/[0.08]'
+                            : 'border-[#ff7ea8]/40 bg-[#ff7ea8]/12 text-[#831843] hover:bg-[#ff7ea8]/20',
+                      )}
+                    >
+                      <Languages className="w-3.5 h-3.5" />
+                      <span>
+                        用{homeUniverse === 'hacker' ? '极客' : homeUniverse === 'art' ? '艺术' : '二次元'}视角 AI 翻译
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        triggerNeural('icebreaker', card);
+                        handleClose();
+                      }}
+                      className={cn(
+                        'inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-bold border transition-all cursor-pointer active:scale-95',
+                        theme.id === 'hacker'
+                          ? 'border-white/15 bg-white/[0.04] text-white/80 hover:bg-white/10'
+                          : theme.id === 'art'
+                            ? 'border-black/12 bg-white/80 text-[#1a1a1a]/80 hover:bg-white'
+                            : 'border-[#ff94b4]/35 bg-white/85 text-[#831843] hover:bg-white',
+                      )}
+                    >
+                      <MessageCircleHeart className="w-3.5 h-3.5" />
+                      <span>生成破冰开场白</span>
+                    </button>
+                  </div>
+
                   <AnimatePresence mode="wait">
                     {!isUnlocked && !checkingUnlock ? (
-                      <LockedContent card={card} onUnlock={handleUnlock} />
+                      <LockedContent
+                        card={card}
+                        onUnlock={handleUnlock}
+                        onWarpToEarn={handleWarpToEarn}
+                      />
                     ) : isUnlocked ? (
                       <UnlockedContent
                         card={card}
@@ -238,19 +304,25 @@ export function DetailModal({ card, onClose }: DetailModalProps) {
               )}
 
               {!isUnlocked && !checkingUnlock && (
-                <div className="mt-auto pt-8 border-t border-current/10 flex items-center justify-between">
-                  <div className="hidden lg:flex items-center gap-2 opacity-30 text-[10px] uppercase font-black tracking-[0.3em]">
-                    Outbounds Protocol v1.0 // Access Denied
+                <div className="mt-auto pt-6 border-t border-current/10 flex items-center justify-between gap-4">
+                  <div className="hidden lg:flex items-center gap-2 opacity-40 text-[10px] uppercase font-mono font-bold tracking-[0.22em]">
+                    Outbounds Protocol v2.0 // Signal Locked
                   </div>
                   {card.type !== 'knowledge' && (
-                    <button className={cn(
-                      "w-full lg:w-auto px-8 py-4 flex items-center justify-center gap-3 font-black uppercase tracking-widest transition-all hover:scale-105 active:scale-95",
-                      theme.colors.accent,
-                      theme.id === 'hacker' ? 'text-black' : 'text-white',
-                      theme.styles.buttonShape,
-                      theme.styles.shadow
-                    )}>
-                      立即联系 <ArrowRight className="w-5 h-5 lg:w-6 lg:h-6" />
+                    <button
+                      type="button"
+                      onClick={handlePrivateChat}
+                      disabled={isChatting}
+                      className={cn(
+                        "w-full lg:w-auto px-8 py-3.5 flex items-center justify-center gap-3 font-black uppercase tracking-widest transition-all hover:scale-[1.02] active:scale-95 cursor-pointer",
+                        theme.colors.accent,
+                        theme.id === 'hacker' ? 'text-black' : 'text-white',
+                        theme.styles.buttonShape,
+                        theme.styles.shadow,
+                        isChatting && 'opacity-50 cursor-not-allowed',
+                      )}
+                    >
+                      {isChatting ? '建立链接中...' : '立即联系'} <ArrowRight className="w-5 h-5" />
                     </button>
                   )}
                 </div>

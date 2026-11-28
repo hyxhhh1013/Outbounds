@@ -1,12 +1,13 @@
 'use client';
 
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Send, User, Bot, Sparkles, X, MessageSquare, Shield, Zap, Lock } from 'lucide-react';
+import { Send, Sparkles, X, MessageSquare, Shield, Lock, Languages, MessageCircleHeart, BookOpenText } from 'lucide-react';
 import { useUniverse } from '@/context/UniverseContext';
-import { useApp } from '@/context/AppContext';
+import { useApp, NeuralActionMode } from '@/context/AppContext';
 import { cn } from '@/lib/utils';
 import { api } from '@/lib/api';
+import { Card } from '@/types';
 
 interface MessageData {
   id: string;
@@ -15,9 +16,22 @@ interface MessageData {
   createdAt?: string | Date;
 }
 
+const UNIVERSE_CN: Record<'hacker' | 'art' | 'acg', string> = {
+  hacker: '极客',
+  art: '艺术',
+  acg: '二次元',
+};
+
 export function NeuralChat() {
   const { theme, currentUniverse } = useUniverse();
-  const { joinedGuilds } = useApp();
+  const {
+    joinedGuilds,
+    homeUniverse,
+    activeCard,
+    neuralTrigger,
+    recordAiTranslation,
+  } = useApp();
+
   const [isOpen, setIsOpen] = useState(false);
   const [activeChannel, setActiveChannel] = useState<'public' | 'guild'>('public');
   const [chatId, setChatId] = useState<string | null>(null);
@@ -29,8 +43,8 @@ export function NeuralChat() {
   const [inputValue, setInputValue] = useState('');
   const [isTyping, setIsTyping] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const lastHandledNonce = useRef<number>(0);
 
-  // Fetch neural chat messages on mount / open
   useEffect(() => {
     const fetchNeural = async () => {
       try {
@@ -44,24 +58,28 @@ export function NeuralChat() {
       }
     };
 
-    if (isOpen) {
+    if (isOpen && publicMessages.length === 0) {
       fetchNeural();
     }
-  }, [isOpen]);
+  }, [isOpen, publicMessages.length]);
 
-  // Set initial guild messages per universe
   useEffect(() => {
     setGuildMessages([
       {
         id: 'g-system-1',
-        text: `身份验证成功。欢迎回来，${currentUniverse === 'hacker' ? '核心节点成员' : currentUniverse === 'art' ? '资深藏家' : '契约者'}。`,
+        text: `身份验证成功。欢迎回来，${
+          currentUniverse === 'hacker' ? '核心节点成员' : currentUniverse === 'art' ? '资深藏家' : '契约者'
+        }。`,
         sender: 'system',
       },
       {
         id: 'g-system-2',
-        text: currentUniverse === 'hacker' ? "今晚 22:00 有新的协议注入，记得同步。" :
-              currentUniverse === 'art' ? "这批草图的线条感真不错，有达芬奇的味道。" :
-              "团长，明天的副本还缺一个奶妈，有人来吗？",
+        text:
+          currentUniverse === 'hacker'
+            ? '今晚 22:00 有新的协议注入，记得同步。'
+            : currentUniverse === 'art'
+              ? '这批草图的线条感真不错，光影层次极克制。'
+              : '团长，明天的跨界企划副本还缺一名美术支援！',
         sender: 'other',
       },
     ]);
@@ -73,79 +91,142 @@ export function NeuralChat() {
     if (scrollRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
-  }, [messages, isOpen]);
+  }, [messages, isOpen, isTyping]);
 
-  const handleSend = async () => {
-    if (!inputValue.trim()) return;
-
-    const tempId = Date.now().toString();
-    const newMessage: MessageData = {
-      id: tempId,
-      text: inputValue,
-      sender: 'user',
-    };
-
-    if (activeChannel === 'public') {
-      setPublicMessages(prev => [...prev, newMessage]);
-    } else {
-      setGuildMessages(prev => [...prev, newMessage]);
-    }
-
-    setInputValue('');
-    setIsTyping(true);
-
-    if (activeChannel === 'public' && chatId) {
-      try {
-        await api.post('/api/messages', {
-          text: newMessage.text,
-          sender: 'user',
-          chatId,
-        });
-      } catch (err) {
-        console.error('Failed to send message:', err);
-      }
-    }
-
-    setTimeout(() => {
-      const systemResponse: MessageData = {
-        id: (Date.now() + 1).toString(),
-        text: activeChannel === 'public' ? "同步成功。信息已广播至当前宇宙维度。" : "加密信息已存证至公会私有账本。",
-        sender: 'system',
+  const askNeuralAi = useCallback(
+    async (userText: string, mode: NeuralActionMode = 'chat', targetCard?: Card | null) => {
+      const cardCtx = targetCard ?? activeCard;
+      const userMsg: MessageData = {
+        id: `u-${Date.now()}`,
+        text: userText,
+        sender: 'user',
       };
 
       if (activeChannel === 'public') {
-        setPublicMessages(prev => [...prev, systemResponse]);
+        setPublicMessages((prev) => [...prev, userMsg]);
       } else {
-        setGuildMessages(prev => [...prev, systemResponse]);
+        setGuildMessages((prev) => [...prev, userMsg]);
       }
-      setIsTyping(false);
-    }, 1500);
+
+      setIsTyping(true);
+
+      // Persist user message to public neural stream when available (fire & forget)
+      if (activeChannel === 'public' && chatId && mode === 'chat') {
+        api.post('/api/messages', { text: userText, sender: 'user', chatId }).catch(() => {});
+      }
+
+      try {
+        const res = await api.post<{ reply: string; model: string }>('/api/neural/chat', {
+          message: userText,
+          currentUniverse,
+          homeUniverse,
+          mode,
+          card: cardCtx
+            ? {
+                id: cardCtx.id,
+                title: cardCtx.title,
+                type: cardCtx.type,
+                universeId: cardCtx.universeId,
+                preview: cardCtx.preview,
+                content: cardCtx.content,
+                author: cardCtx.author,
+              }
+            : null,
+        });
+
+        const replyText =
+          res.success && res.data?.reply
+            ? res.data.reply
+            : '神经信号轻微抖动，请稍后再试一次。';
+
+        const aiMsg: MessageData = {
+          id: `ai-${Date.now()}`,
+          text: replyText,
+          sender: 'system',
+        };
+
+        if (activeChannel === 'public') {
+          setPublicMessages((prev) => [...prev, aiMsg]);
+        } else {
+          setGuildMessages((prev) => [...prev, aiMsg]);
+        }
+
+        if (mode === 'translate' || mode === 'icebreaker' || mode === 'slang') {
+          const isForeign = (cardCtx?.universeId || currentUniverse) !== homeUniverse;
+          recordAiTranslation(isForeign);
+        }
+      } catch {
+        const errMsg: MessageData = {
+          id: `err-${Date.now()}`,
+          text: '神经链接响应超时，请稍后再试。',
+          sender: 'system',
+        };
+        if (activeChannel === 'public') {
+          setPublicMessages((prev) => [...prev, errMsg]);
+        } else {
+          setGuildMessages((prev) => [...prev, errMsg]);
+        }
+      } finally {
+        setIsTyping(false);
+      }
+    },
+    [activeCard, activeChannel, chatId, currentUniverse, homeUniverse, recordAiTranslation],
+  );
+
+  // React to external AI translate / icebreaker triggers (e.g. from DetailModal or CardStack)
+  useEffect(() => {
+    if (!neuralTrigger || neuralTrigger.nonce === lastHandledNonce.current) return;
+    lastHandledNonce.current = neuralTrigger.nonce;
+    setIsOpen(true);
+    setActiveChannel('public');
+
+    const card = neuralTrigger.card ?? activeCard;
+    const title = card?.title || '当前卡片';
+    const prompt =
+      neuralTrigger.mode === 'translate'
+        ? `请用我熟悉的「${UNIVERSE_CN[homeUniverse]}」视角，帮我跨界翻译《${title}》的核心看点。`
+        : neuralTrigger.mode === 'icebreaker'
+          ? `围绕《${title}》，帮我生成 2 条给作者 @${card?.author || '创作者'} 的不尴尬跨界破冰开场白。`
+          : `帮我拆解当前「${UNIVERSE_CN[currentUniverse]}」宇宙里外圈人容易看不懂的 3 个黑话。`;
+
+    askNeuralAi(prompt, neuralTrigger.mode, card);
+  }, [neuralTrigger, activeCard, askNeuralAi, currentUniverse, homeUniverse]);
+
+  const handleSend = async () => {
+    const trimmed = inputValue.trim();
+    if (!trimmed || isTyping) return;
+    setInputValue('');
+    await askNeuralAi(trimmed, 'chat', activeCard);
   };
 
   return (
     <>
       <motion.button
         type="button"
-        aria-label={isOpen ? '关闭神经链接聊天' : '打开神经链接聊天'}
+        aria-label={isOpen ? '关闭 AI 跨界神经链接' : '打开 AI 跨界神经链接'}
         whileHover={{ scale: 1.05 }}
         whileTap={{ scale: 0.95 }}
         onClick={() => setIsOpen(!isOpen)}
         className={cn(
           'fixed bottom-24 md:bottom-8 right-5 md:right-8 z-40 w-13 h-13 md:w-14 md:h-14 rounded-2xl flex items-center justify-center shadow-2xl transition-all duration-300 border backdrop-blur-xl group cursor-pointer',
           currentUniverse === 'hacker'
-            ? 'bg-[#0d0d10]/85 border-white/15 text-white hover:border-[#2de38e]/60'
+            ? 'bg-[#0d0d10]/90 border-white/15 text-white hover:border-[#2de38e]/60'
             : currentUniverse === 'art'
-              ? 'bg-white/90 border-black/15 text-[#1a1a1a] hover:border-[#8c7e6a]'
-              : 'bg-white/90 border-[#ff94b4]/40 text-[#d83f79] hover:border-[#ff6b9d]',
+              ? 'bg-white/95 border-black/15 text-[#1a1a1a] hover:border-[#8c7e6a]'
+              : 'bg-white/95 border-[#f472b6]/45 text-[#831843] hover:border-[#ec4899]',
         )}
       >
-        {isOpen ? <X className="w-6 h-6" /> : (
+        {isOpen ? (
+          <X className="w-6 h-6" />
+        ) : (
           <div className="relative">
             <MessageSquare className="w-6 h-6" />
-            <span className={cn(
-              "absolute -top-1 -right-1 w-3 h-3 rounded-full border-2 border-black animate-pulse",
-              theme.colors.accent
-            )} />
+            <span
+              className={cn(
+                'absolute -top-1 -right-1 w-3 h-3 rounded-full border-2 border-black animate-pulse',
+                theme.colors.accent,
+              )}
+            />
           </div>
         )}
       </motion.button>
@@ -157,133 +238,181 @@ export function NeuralChat() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 20, scale: 0.95 }}
             className={cn(
-              'fixed bottom-28 right-5 md:right-8 z-[110] w-[340px] sm:w-[360px] h-[500px] flex flex-col overflow-hidden border shadow-2xl rounded-3xl backdrop-blur-2xl px-2',
+              'fixed bottom-28 right-5 md:right-8 z-[115] w-[340px] sm:w-[385px] h-[540px] flex flex-col overflow-hidden border shadow-2xl rounded-3xl backdrop-blur-2xl px-2',
               currentUniverse === 'hacker'
-                ? 'bg-[#0d0e13]/96 border-white/15 text-white'
+                ? 'bg-[#0d0e13]/97 border-white/15 text-white'
                 : currentUniverse === 'art'
                   ? 'bg-[#fbf9f5]/98 border-black/15 text-[#1a1a1a]'
                   : 'bg-[#fff7fa]/98 border-[#f472b6]/45 text-[#831843]',
             )}
           >
-            <div className="flex border-b border-white/5">
+            {/* 顶部频道切换 */}
+            <div className="flex border-b border-current/10">
               <button
+                type="button"
                 onClick={() => setActiveChannel('public')}
                 className={cn(
-                  "flex-1 py-4 text-[10px] font-black uppercase tracking-widest transition-all relative overflow-hidden",
-                  activeChannel === 'public' ? "opacity-100" : "opacity-30 hover:opacity-50"
+                  'flex-1 py-3.5 text-[11px] font-bold tracking-wider transition-all relative cursor-pointer',
+                  activeChannel === 'public' ? 'opacity-100' : 'opacity-45 hover:opacity-75',
                 )}
               >
-                公共波段
+                AI 跨界翻译官
                 {activeChannel === 'public' && (
-                  <motion.div layoutId="activeTab" className={cn("absolute bottom-0 left-1/2 -translate-x-1/2 w-8 h-0.5", theme.id === 'hacker' ? "bg-[#2de38e]" : "bg-current")} />
+                  <motion.div layoutId="neuralTab" className={cn('absolute bottom-0 inset-x-6 h-0.5', theme.colors.accent)} />
                 )}
               </button>
               <button
+                type="button"
                 onClick={() => setActiveChannel('guild')}
                 className={cn(
-                  "flex-1 py-4 text-[10px] font-black uppercase tracking-widest transition-all relative overflow-hidden",
-                  activeChannel === 'guild' ? "opacity-100" : "opacity-30 hover:opacity-50"
+                  'flex-1 py-3.5 text-[11px] font-bold tracking-wider transition-all relative flex items-center justify-center gap-1 cursor-pointer',
+                  activeChannel === 'guild' ? 'opacity-100' : 'opacity-45 hover:opacity-75',
                 )}
               >
-                {theme.id === 'hacker' ? '极客节点' : theme.id === 'art' ? '艺术沙龙' : '契约公会'}
+                <Shield className="w-3 h-3" />
+                <span>公会频道</span>
+                {!isMember && <Lock className="w-2.5 h-2.5 opacity-60" />}
                 {activeChannel === 'guild' && (
-                  <motion.div layoutId="activeTab" className={cn("absolute bottom-0 left-1/2 -translate-x-1/2 w-8 h-0.5", theme.id === 'hacker' ? "bg-[#2de38e]" : "bg-current")} />
+                  <motion.div layoutId="neuralTab" className={cn('absolute bottom-0 inset-x-6 h-0.5', theme.colors.accent)} />
                 )}
               </button>
             </div>
 
-            <div className="p-6 border-b border-white/5 flex items-center justify-between bg-white/[0.02]">
-              <div className="flex items-center gap-3">
-                <div className={cn(
-                  "w-1.5 h-1.5 rounded-full animate-pulse",
-                  activeChannel === 'public' ? "bg-blue-400" : theme.colors.accent
-                )} />
-                <h3 className="text-xs font-bold tracking-tight opacity-50 uppercase">
-                  {activeChannel === 'public' ? 'Global Link' : 'Universe Link'}
-                </h3>
-              </div>
-              <button
-                onClick={() => setIsOpen(false)}
-                className="p-1 rounded-lg hover:bg-white/5 transition-opacity opacity-40 hover:opacity-100"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div
-              ref={scrollRef}
-              className="flex-1 overflow-y-auto p-6 space-y-4 scrollbar-hide"
-            >
-              {messages.map((msg, idx) => (
-                <motion.div
-                  key={msg.id}
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  className={cn(
-                    "flex flex-col max-w-[85%]",
-                    msg.sender === 'user' ? "ml-auto items-end" : "items-start"
-                  )}
-                >
-                  <div className={cn(
-                    "px-4 py-3 rounded-2xl text-xs leading-relaxed",
-                    msg.sender === 'user'
-                      ? cn(theme.colors.primary, "rounded-tr-none")
-                      : "bg-white/5 border border-white/5 rounded-tl-none"
-                  )}>
-                    {msg.text}
-                  </div>
-                </motion.div>
-              ))}
-
-              {isTyping && (
-                <div className="flex items-center gap-2 text-[10px] opacity-40 italic ml-1">
-                  正在输入...
+            {/* 当前挂载卡片上下文 & 一键跨界快捷动作 */}
+            {activeChannel === 'public' && (
+              <div className="px-3 pt-3 pb-2 border-b border-current/8 space-y-2">
+                <div className="flex items-center justify-between gap-2 text-[10px] font-mono opacity-75">
+                  <span className="truncate">
+                    {activeCard ? `当前挂载：《${activeCard.title}》` : `母宇宙：${UNIVERSE_CN[homeUniverse]} → ${UNIVERSE_CN[currentUniverse]}`}
+                  </span>
+                  <span className="shrink-0 px-1.5 py-0.5 rounded bg-current/8">GLM-4</span>
                 </div>
+                <div className="flex flex-wrap gap-1.5">
+                  <button
+                    type="button"
+                    disabled={isTyping}
+                    onClick={() =>
+                      askNeuralAi(
+                        `请用我熟悉的「${UNIVERSE_CN[homeUniverse]}」视角，帮我跨界翻译《${activeCard?.title || '当前卡片'}》的核心看点。`,
+                        'translate',
+                        activeCard,
+                      )
+                    }
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-semibold border border-current/15 bg-current/[0.04] hover:bg-current/10 transition-colors cursor-pointer disabled:opacity-40"
+                  >
+                    <Languages className="w-3 h-3" />
+                    <span>{UNIVERSE_CN[homeUniverse]}视角翻译</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isTyping}
+                    onClick={() =>
+                      askNeuralAi(
+                        `围绕《${activeCard?.title || '当前卡片'}》，帮我生成 2 条给作者 @${activeCard?.author || '创作者'} 的不尴尬跨界破冰开场白。`,
+                        'icebreaker',
+                        activeCard,
+                      )
+                    }
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-semibold border border-current/15 bg-current/[0.04] hover:bg-current/10 transition-colors cursor-pointer disabled:opacity-40"
+                  >
+                    <MessageCircleHeart className="w-3 h-3" />
+                    <span>破冰开场白</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isTyping}
+                    onClick={() =>
+                      askNeuralAi(
+                        `帮我拆解当前「${UNIVERSE_CN[currentUniverse]}」宇宙里外圈人最容易看不懂的 3 个黑话。`,
+                        'slang',
+                        activeCard,
+                      )
+                    }
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-semibold border border-current/15 bg-current/[0.04] hover:bg-current/10 transition-colors cursor-pointer disabled:opacity-40"
+                  >
+                    <BookOpenText className="w-3 h-3" />
+                    <span>圈层黑话</span>
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* 消息流 */}
+            <div ref={scrollRef} className="flex-1 overflow-y-auto px-3 py-3 space-y-3 custom-scrollbar">
+              {activeChannel === 'guild' && !isMember ? (
+                <div className="h-full flex flex-col items-center justify-center text-center p-6 opacity-70">
+                  <Lock className="w-8 h-8 mb-3 opacity-50" />
+                  <p className="text-xs font-bold mb-1">尚未加入当前宇宙公会</p>
+                  <p className="text-[11px] opacity-70">解锁任意一张卡片后即可加入本宇宙私有频道</p>
+                </div>
+              ) : (
+                <>
+                  {messages.map((msg) => (
+                    <div
+                      key={msg.id}
+                      className={cn('flex flex-col', msg.sender === 'user' ? 'items-end' : 'items-start')}
+                    >
+                      <div
+                        className={cn(
+                          'max-w-[88%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed whitespace-pre-wrap',
+                          msg.sender === 'user'
+                            ? cn(theme.colors.accent, currentUniverse === 'hacker' ? 'text-black font-semibold' : 'text-white')
+                            : 'bg-current/[0.06] border border-current/10',
+                        )}
+                      >
+                        {msg.sender === 'system' && (
+                          <div className="flex items-center gap-1 text-[9px] font-mono uppercase tracking-wider opacity-60 mb-1">
+                            <Sparkles className="w-2.5 h-2.5" />
+                            <span>NEURAL TRANSLATOR</span>
+                          </div>
+                        )}
+                        {msg.text}
+                      </div>
+                    </div>
+                  ))}
+                  {isTyping && (
+                    <div className="flex items-center gap-2 text-[11px] font-mono opacity-65 px-2">
+                      <Sparkles className="w-3.5 h-3.5 animate-spin" />
+                      <span>正在跨越维度翻译语义...</span>
+                    </div>
+                  )}
+                </>
               )}
             </div>
 
-            <div className="p-6">
+            {/* 底部输入框 */}
+            <div className="p-3 border-t border-current/10">
               <div className="relative flex items-center">
                 <input
                   type="text"
                   value={inputValue}
                   onChange={(e) => setInputValue(e.target.value)}
                   onKeyDown={(e) => e.key === 'Enter' && handleSend()}
-                  placeholder="发送消息..."
+                  placeholder="问问 AI 这张卡片，或输入任何跨界疑问..."
                   className={cn(
-                    'w-full border rounded-2xl py-3.5 pl-5 pr-14 text-xs focus:outline-none transition-all',
+                    'w-full border rounded-2xl py-3 pl-4 pr-12 text-xs focus:outline-none transition-all',
                     currentUniverse === 'hacker'
-                      ? 'bg-white/[0.06] border-white/10 focus:bg-white/10 text-white placeholder:text-white/40'
-                      : 'bg-black/[0.04] border-black/10 focus:bg-black/[0.06] placeholder:opacity-50',
+                      ? 'bg-white/[0.06] border-white/12 focus:bg-white/10 text-white placeholder:text-white/45'
+                      : 'bg-black/[0.04] border-black/12 focus:bg-black/[0.07] placeholder:opacity-55',
                   )}
                 />
                 <button
                   type="button"
                   aria-label="发送消息"
                   onClick={handleSend}
-                  disabled={!inputValue.trim()}
+                  disabled={!inputValue.trim() || isTyping}
                   className={cn(
-                    "absolute right-2 p-2.5 rounded-xl transition-opacity",
-                    inputValue.trim() ? "opacity-100" : "opacity-20 pointer-events-none"
+                    'absolute right-2 p-2 rounded-xl transition-opacity cursor-pointer',
+                    inputValue.trim() && !isTyping ? 'opacity-100' : 'opacity-25 pointer-events-none',
                   )}
                 >
-                  <Send className={cn("w-4 h-4", theme.colors.accent.replace('bg-', 'text-'))} />
+                  <Send className={cn('w-4 h-4', theme.colors.accent.replace('bg-', 'text-'))} />
                 </button>
               </div>
             </div>
           </motion.div>
         )}
       </AnimatePresence>
-
-      <style jsx global>{`
-        .scrollbar-hide::-webkit-scrollbar {
-          display: none;
-        }
-        .scrollbar-hide {
-          -ms-overflow-style: none;
-          scrollbar-width: none;
-        }
-      `}</style>
     </>
   );
 }
