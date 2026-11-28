@@ -23,7 +23,7 @@ export default function Home() {
   useEffect(() => {
     if (warpEvent && warpEvent.id !== lastWarpIdRef.current) {
       lastWarpIdRef.current = warpEvent.id;
-      recordUniverseWarp(warpEvent.from, warpEvent.to);
+      recordUniverseWarp(warpEvent.to);
     }
   }, [warpEvent, recordUniverseWarp]);
 
@@ -44,7 +44,7 @@ export default function Home() {
       <AnimatePresence>
         {energyToast && (
           <motion.div
-            key={energyToast.id}
+            key={energyToast.nonce}
             initial={{ opacity: 0, y: -16, scale: 0.94 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -12, scale: 0.94 }}
@@ -58,7 +58,9 @@ export default function Home() {
             )}
           >
             <Zap className="w-3.5 h-3.5 fill-current" />
-            <span>{energyToast.text}</span>
+            <span>
+              {energyToast.delta > 0 ? `+${energyToast.delta}` : energyToast.delta} ⚡ {energyToast.reason}
+            </span>
           </motion.div>
         )}
       </AnimatePresence>
