@@ -92,7 +92,7 @@ export default function Home() {
         onClick={warp}
         disabled={hasOverlayOpen}
         className={cn(
-          "fixed bottom-24 md:bottom-8 left-1/2 -translate-x-1/2 z-[35] px-8 py-3.5 rounded-full shadow-2xl flex items-center justify-center gap-2.5 transition-all duration-300 cursor-pointer",
+          "fixed bottom-28 md:bottom-8 left-1/2 -translate-x-1/2 z-[35] px-8 py-3.5 rounded-full shadow-2xl flex items-center justify-center gap-2.5 transition-all duration-300 cursor-pointer",
           theme.colors.accent,
           currentUniverse === 'hacker' ? "text-black" : "text-white",
           "hover:brightness-110 border border-white/15 backdrop-blur-xl",
