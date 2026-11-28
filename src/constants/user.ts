@@ -1,3 +1,5 @@
+import { withBasePath } from '@/lib/api';
+
 const STORAGE_KEY = 'outbounds_auth';
 
 export interface UserIdentity {
@@ -7,7 +9,7 @@ export interface UserIdentity {
 }
 
 export async function registerUser(username: string, email: string, password: string) {
-  const res = await fetch('/api/auth/register', {
+  const res = await fetch(withBasePath('/api/auth/register'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ username, email, password }),
@@ -19,7 +21,7 @@ export async function registerUser(username: string, email: string, password: st
 }
 
 export async function loginUser(username: string, password: string) {
-  const res = await fetch('/api/auth/login', {
+  const res = await fetch(withBasePath('/api/auth/login'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ username, password }),
@@ -35,7 +37,7 @@ export async function getMe(): Promise<UserIdentity | null> {
   if (!stored) return null;
   try {
     const { userId } = JSON.parse(stored);
-    const res = await fetch('/api/auth/me', {
+    const res = await fetch(withBasePath('/api/auth/me'), {
       headers: { 'x-user-id': userId },
     });
     const result = await res.json();

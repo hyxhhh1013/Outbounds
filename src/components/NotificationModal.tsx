@@ -6,6 +6,7 @@ import { useUniverse } from '@/context/UniverseContext';
 import { cn } from '@/lib/utils';
 import { X, Bell, Heart, MessageSquare, Zap } from 'lucide-react';
 import { useNotifications } from '@/hooks';
+import { withBasePath } from '@/lib/api';
 
 interface NotificationModalProps {
   isOpen: boolean;
@@ -24,7 +25,7 @@ export function NotificationModal({ isOpen, onClose }: NotificationModalProps) {
 
   const markAllAsRead = async () => {
     try {
-      await fetch('/api/notifications', {
+      await fetch(withBasePath('/api/notifications'), {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ read: true }),

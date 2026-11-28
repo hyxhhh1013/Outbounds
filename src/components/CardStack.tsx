@@ -24,21 +24,71 @@ export function CardStack() {
     setShowHint(true);
   }, [currentUniverse, cardsVersion, refetch]);
 
-  const handleSwipe = (direction: 'left' | 'right') => {
+  const handleSwipe = (_direction: 'left' | 'right') => {
     setCurrentIndex(prev => prev + 1);
     setShowHint(false);
   };
 
+  if (loading && cards.length === 0) {
+    return (
+      <div className="flex flex-col items-center justify-center p-8 text-center h-[520px] lg:h-[600px]">
+        <div
+          className={cn(
+            'w-full max-w-[440px] h-[440px] p-8 border flex flex-col justify-between animate-pulse',
+            theme.colors.card,
+            theme.colors.primary,
+            theme.styles.borderRadius,
+          )}
+        >
+          <div className="flex items-center justify-between">
+            <div className="h-5 w-24 rounded-full bg-current/10" />
+            <div className="h-5 w-14 rounded-full bg-current/10" />
+          </div>
+          <div className="space-y-3 my-auto">
+            <div className="h-7 w-3/4 rounded-lg bg-current/12" />
+            <div className="h-4 w-full rounded bg-current/8" />
+            <div className="h-4 w-5/6 rounded bg-current/8" />
+          </div>
+          <div className="flex items-center justify-between pt-4 border-t border-current/10">
+            <div className="h-4 w-28 rounded bg-current/10" />
+            <div className="h-4 w-16 rounded bg-current/10" />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (error && cards.length === 0) {
+    return (
+      <div className="flex flex-col items-center justify-center p-8 text-center h-[500px]">
+        <p className="mb-2 font-bold tracking-widest opacity-80">宇宙信号连接中断</p>
+        <p className="text-xs opacity-55 max-w-xs mb-5">{error}</p>
+        <button
+          type="button"
+          onClick={() => refetch()}
+          className={cn(
+            'px-6 py-2.5 rounded-full text-xs font-bold uppercase tracking-widest border border-current/25 hover:bg-current/10 transition-colors cursor-pointer',
+            theme.colors.foreground,
+          )}
+        >
+          重新连接
+        </button>
+      </div>
+    );
+  }
+
   if (currentIndex >= cards.length) {
     return (
       <div className="flex flex-col items-center justify-center p-8 text-center h-[500px]">
-        <div className="w-16 h-16 mb-6 opacity-20 border-4 border-current rounded-full animate-ping" />
-        <p className="mb-2 font-bold tracking-widest opacity-80">探索已达边界</p>
+        <div className="w-16 h-16 mb-6 opacity-25 border-4 border-current rounded-full animate-ping" />
+        <p className="mb-2 font-bold tracking-widest opacity-85">探索已达边界</p>
+        <p className="text-xs opacity-55 mb-5">当前维度的信号卡片已浏览完毕，可重置或跃迁至下一宇宙</p>
         <button
+          type="button"
           onClick={() => setCurrentIndex(0)}
           className={cn(
-            "mt-4 px-6 py-2 rounded-full text-[10px] font-bold uppercase tracking-widest border border-current/20 hover:bg-current/5 transition-colors",
-            theme.colors.foreground
+            'px-6 py-2.5 rounded-full text-xs font-bold uppercase tracking-widest border border-current/25 hover:bg-current/10 transition-colors cursor-pointer',
+            theme.colors.foreground,
           )}
         >
           重置探索
@@ -47,17 +97,25 @@ export function CardStack() {
     );
   }
 
+  const currentCard = cards[currentIndex];
+  const secondaryBtnClass =
+    currentUniverse === 'hacker'
+      ? 'border-white/15 bg-white/[0.06] text-white/75 hover:text-white hover:bg-white/15'
+      : currentUniverse === 'art'
+        ? 'border-black/15 bg-white/85 text-[#1a1a1a]/75 hover:text-[#1a1a1a] hover:bg-white'
+        : 'border-[#ff94b4]/35 bg-white/85 text-[#d83f79] hover:bg-white';
+
   return (
     <>
-      <div className="relative w-full h-[520px] lg:h-[640px] flex items-center justify-center perspective-1000 group/stack">
+      <div className="relative w-full h-[500px] lg:h-[580px] flex items-center justify-center perspective-1000 group/stack">
         <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 flex justify-between px-4 pointer-events-none opacity-0 group-hover/stack:opacity-100 transition-opacity duration-500">
-          <div className="flex flex-col items-center gap-2 opacity-20">
+          <div className="flex flex-col items-center gap-2 opacity-25">
             <div className="w-10 h-10 rounded-full border border-current flex items-center justify-center italic font-serif">P</div>
-            <span className="text-[8px] uppercase tracking-tighter">Pass</span>
+            <span className="text-[9px] uppercase tracking-wider">Pass</span>
           </div>
-          <div className="flex flex-col items-center gap-2 opacity-20">
+          <div className="flex flex-col items-center gap-2 opacity-25">
             <div className="w-10 h-10 rounded-full border border-current flex items-center justify-center italic font-serif">L</div>
-            <span className="text-[8px] uppercase tracking-tighter">Like</span>
+            <span className="text-[9px] uppercase tracking-wider">Like</span>
           </div>
         </div>
 
@@ -80,25 +138,52 @@ export function CardStack() {
             })}
           </AnimatePresence>
         </div>
+      </div>
 
-        <div className="absolute -bottom-4 lg:-bottom-8 left-1/2 -translate-x-1/2 flex items-center gap-6 opacity-0 group-hover/stack:opacity-100 transition-all duration-300 translate-y-2 group-hover/stack:translate-y-0">
-          <button
-            onClick={() => handleSwipe('left')}
-            className="w-12 h-12 rounded-full border border-white/10 bg-white/5 backdrop-blur-md flex items-center justify-center text-white/40 hover:text-white hover:bg-white/10 hover:border-white/20 transition-all active:scale-90"
-          >
-            <X className="w-5 h-5" />
-          </button>
-          <button
-            onClick={() => handleSwipe('right')}
-            className={cn(
-              "w-14 h-14 rounded-full border flex items-center justify-center transition-all active:scale-90 shadow-lg",
-              theme.colors.accent,
-              theme.id === 'hacker' ? 'text-black' : 'text-white'
-            )}
-          >
-            <Heart className="w-6 h-6 fill-current" />
-          </button>
-        </div>
+      {/* 常驻主题自适应手势操作栏 */}
+      <div className="mt-4 flex items-center justify-center gap-4">
+        <button
+          type="button"
+          onClick={() => handleSwipe('left')}
+          aria-label="跳过当前卡片"
+          title="跳过 (Pass)"
+          className={cn(
+            'w-11 h-11 rounded-full border backdrop-blur-md flex items-center justify-center transition-all active:scale-90 shadow-md cursor-pointer',
+            secondaryBtnClass,
+          )}
+        >
+          <X className="w-5 h-5" />
+        </button>
+
+        <button
+          type="button"
+          onClick={() => currentCard && setSelectedCard(currentCard)}
+          aria-label="查看卡片详情"
+          className={cn(
+            'h-11 px-4 rounded-full border backdrop-blur-md flex items-center gap-2 text-xs font-semibold transition-all active:scale-95 shadow-md cursor-pointer',
+            secondaryBtnClass,
+          )}
+        >
+          <Eye className="w-4 h-4" />
+          <span>查看详情</span>
+          <span className="font-mono text-[10px] opacity-65">
+            {currentIndex + 1}/{cards.length}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => handleSwipe('right')}
+          aria-label="喜欢当前卡片"
+          title="喜欢 (Like)"
+          className={cn(
+            'w-12 h-12 rounded-full border border-white/15 flex items-center justify-center transition-all active:scale-90 hover:scale-105 shadow-lg cursor-pointer',
+            theme.colors.accent,
+            theme.id === 'hacker' ? 'text-black' : 'text-white',
+          )}
+        >
+          <Heart className="w-5 h-5 fill-current" />
+        </button>
       </div>
 
       <DetailModal

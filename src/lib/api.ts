@@ -1,5 +1,14 @@
 import { ApiResponse } from '@/types';
 
+export const BASE_PATH = (process.env.NEXT_PUBLIC_BASE_PATH || '').replace(/\/+$/, '');
+
+export function withBasePath(path: string): string {
+  if (!path || /^https?:\/\//i.test(path)) return path;
+  if (!BASE_PATH) return path;
+  if (path === BASE_PATH || path.startsWith(`${BASE_PATH}/`)) return path;
+  return `${BASE_PATH}${path.startsWith('/') ? path : `/${path}`}`;
+}
+
 const DEFAULT_HEADERS: Record<string, string> = {
   'Content-Type': 'application/json',
 };
@@ -18,7 +27,7 @@ async function request<T>(
   options: RequestInit = {}
 ): Promise<ApiResponse<T>> {
   try {
-    const res = await fetch(url, {
+    const res = await fetch(withBasePath(url), {
       ...options,
       headers: {
         ...DEFAULT_HEADERS,

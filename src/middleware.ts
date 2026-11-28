@@ -2,26 +2,39 @@ import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 
 const RATE_LIMIT_WINDOW = 60 * 1000;
-const RATE_LIMIT_MAX_REQUESTS = 100;
+const RATE_LIMIT_MAX_API = 100;
+const RATE_LIMIT_MAX_AUTH = 20;
+const MAX_BUCKETS = 5000;
 
 const rateLimitMap = new Map<string, { count: number; resetTime: number }>();
 
-function getRateLimitKey(request: NextRequest): string {
+function getClientIp(request: NextRequest): string {
+  const realIp = request.headers.get('x-real-ip')?.trim();
+  if (realIp) return realIp;
   const forwarded = request.headers.get('x-forwarded-for');
-  const ip = forwarded ? forwarded.split(',')[0] : 'unknown';
-  return ip;
+  if (forwarded) return forwarded.split(',')[0].trim();
+  return 'unknown';
 }
 
-function checkRateLimit(key: string): boolean {
+function checkRateLimit(key: string, maxRequests: number): boolean {
   const now = Date.now();
-  const record = rateLimitMap.get(key);
 
+  if (rateLimitMap.size >= MAX_BUCKETS) {
+    for (const [k, v] of rateLimitMap.entries()) {
+      if (now > v.resetTime || rateLimitMap.size >= MAX_BUCKETS) {
+        rateLimitMap.delete(k);
+        if (rateLimitMap.size < MAX_BUCKETS * 0.8) break;
+      }
+    }
+  }
+
+  const record = rateLimitMap.get(key);
   if (!record || now > record.resetTime) {
     rateLimitMap.set(key, { count: 1, resetTime: now + RATE_LIMIT_WINDOW });
     return true;
   }
 
-  if (record.count >= RATE_LIMIT_MAX_REQUESTS) {
+  if (record.count >= maxRequests) {
     return false;
   }
 
@@ -29,35 +42,26 @@ function checkRateLimit(key: string): boolean {
   return true;
 }
 
-function logRequest(request: NextRequest) {
-  const { pathname } = request.nextUrl;
-  const method = request.method;
-  const timestamp = new Date().toISOString();
-  console.log(`[${timestamp}] ${method} ${pathname}`);
-}
-
 export function middleware(request: NextRequest) {
-  logRequest(request);
-
   const { pathname } = request.nextUrl;
 
   if (pathname.startsWith('/api/')) {
-    const rateLimitKey = getRateLimitKey(request);
-    
-    if (!checkRateLimit(rateLimitKey)) {
+    const ip = getClientIp(request);
+    const isAuth = pathname.startsWith('/api/auth/');
+    const key = isAuth ? `auth:${ip}` : `api:${ip}`;
+    const limit = isAuth ? RATE_LIMIT_MAX_AUTH : RATE_LIMIT_MAX_API;
+
+    if (!checkRateLimit(key, limit)) {
       return NextResponse.json(
         { success: false, error: 'Too many requests. Please try again later.' },
-        { status: 429 }
+        { status: 429 },
       );
     }
 
     const response = NextResponse.next();
-
     response.headers.set('X-Content-Type-Options', 'nosniff');
-    response.headers.set('X-Frame-Options', 'DENY');
-    response.headers.set('X-XSS-Protection', '1; mode=block');
+    response.headers.set('X-Frame-Options', 'SAMEORIGIN');
     response.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
-
     return response;
   }
 
@@ -65,7 +69,5 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: [
-    '/api/:path*',
-  ],
+  matcher: ['/api/:path*'],
 };

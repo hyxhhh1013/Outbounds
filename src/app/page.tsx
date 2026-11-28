@@ -13,7 +13,7 @@ import { UniverseStatus } from '@/components/UniverseStatus';
 import { Navigation } from '@/components/Navigation';
 
 export default function Home() {
-  const { currentUniverse, theme, warp } = useUniverse();
+  const { currentUniverse, theme, switchUniverse, warp } = useUniverse();
   const { isChatOpen, isPostOpen, isProfileOpen, isNotifOpen } = useUI();
 
   const hasOverlayOpen = isChatOpen || isPostOpen || isProfileOpen || isNotifOpen;
@@ -28,29 +28,49 @@ export default function Home() {
       
       <Header />
 
-      <div className="z-30 w-full max-w-4xl mx-auto flex flex-col items-center gap-12 mt-16">
+      <div className="z-30 w-full max-w-4xl mx-auto flex flex-col items-center gap-8 mt-14">
         <motion.div 
           key={currentUniverse + '-title'}
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
-          className="text-center space-y-4"
+          className="text-center space-y-3"
         >
           <div className={cn(
-            "inline-flex items-center gap-2 px-4 py-1 rounded-full border text-[10px] font-bold uppercase tracking-widest",
+            "inline-flex items-center gap-2 px-4 py-1 rounded-full border text-[10px] font-mono font-bold uppercase tracking-[0.2em]",
             theme.colors.primary,
-            "bg-white/5 backdrop-blur-md"
+            currentUniverse === 'hacker' ? 'bg-white/[0.05]' : 'bg-white/60',
+            "backdrop-blur-md"
           )}>
             <div className={cn("w-1.5 h-1.5 rounded-full animate-pulse", theme.colors.accent)} />
-            {theme.id}
+            <span>{theme.id} // {theme.slogan}</span>
           </div>
-          <h2 className="text-lg lg:text-xl opacity-80 font-medium max-w-2xl mx-auto leading-relaxed tracking-tight">
+          <h1 className="text-lg sm:text-xl lg:text-2xl opacity-90 font-semibold max-w-2xl mx-auto leading-relaxed tracking-tight">
             {currentUniverse === 'hacker' && "连接未来终端，构建无限可能"}
             {currentUniverse === 'art' && "在光影交错中，捕捉纯粹的表达"}
             {currentUniverse === 'acg' && "在幻想的疆域，书写我们的史诗"}
-          </h2>
+          </h1>
+
+          {/* 移动端三宇宙直达切换 */}
+          <div className="flex md:hidden items-center justify-center gap-2 pt-1">
+            {(['hacker', 'art', 'acg'] as const).map((uid) => (
+              <button
+                key={uid}
+                type="button"
+                onClick={() => switchUniverse(uid)}
+                className={cn(
+                  'px-3.5 py-1 rounded-full text-xs font-semibold border transition-all',
+                  currentUniverse === uid
+                    ? cn(theme.colors.accent, uid === 'hacker' ? 'text-black border-transparent' : 'text-white border-transparent')
+                    : 'border-current/20 opacity-65',
+                )}
+              >
+                {uid === 'hacker' ? '极客' : uid === 'art' ? '艺术' : '二次元'}
+              </button>
+            ))}
+          </div>
         </motion.div>
 
-        <div className="w-full flex justify-center pb-12">
+        <div className="w-full flex justify-center pb-8">
           <div className="w-full max-w-[500px]">
             <CardStack />
           </div>
@@ -65,19 +85,21 @@ export default function Home() {
       </div>
 
       <motion.button
+        type="button"
+        aria-label="随机破茧跃迁至另一宇宙"
         whileHover={{ scale: 1.05 }}
         whileTap={{ scale: 0.95 }}
         onClick={warp}
         disabled={hasOverlayOpen}
         className={cn(
-          "fixed bottom-10 left-1/2 -translate-x-1/2 z-[35] px-10 py-4 rounded-full shadow-2xl flex items-center justify-center gap-3 transition-all duration-300",
+          "fixed bottom-24 md:bottom-8 left-1/2 -translate-x-1/2 z-[35] px-8 py-3.5 rounded-full shadow-2xl flex items-center justify-center gap-2.5 transition-all duration-300 cursor-pointer",
           theme.colors.accent,
           currentUniverse === 'hacker' ? "text-black" : "text-white",
-          "hover:brightness-110 border border-white/10 backdrop-blur-xl",
+          "hover:brightness-110 border border-white/15 backdrop-blur-xl",
           hasOverlayOpen && "opacity-0 pointer-events-none translate-y-4"
         )}
       >
-        <Sparkles className="w-5 h-5" />
+        <Sparkles className="w-4 h-4" />
         <span className="font-bold uppercase tracking-widest text-xs">破茧 / Warp</span>
       </motion.button>
     </main>

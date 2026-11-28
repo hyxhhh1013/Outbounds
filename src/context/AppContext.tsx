@@ -2,7 +2,7 @@
 
 import React, { createContext, useContext, useState, useMemo, useCallback, useEffect } from 'react';
 import { UniverseType } from '@/constants/themes';
-import { api } from '@/lib/api';
+import { api, withBasePath } from '@/lib/api';
 
 export interface UserData {
   id: string;
@@ -51,7 +51,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     if (!stored) return;
     try {
       const { userId } = JSON.parse(stored);
-      const res = await fetch('/api/auth/me', {
+      const res = await fetch(withBasePath('/api/auth/me'), {
         headers: { 'x-user-id': userId },
       });
       const result = await res.json();

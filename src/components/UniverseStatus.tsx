@@ -74,13 +74,20 @@ export function UniverseStatus() {
       </AnimatePresence>
 
       <motion.button
+        type="button"
+        aria-label={isExpanded ? '收起宇宙状态面板' : '展开宇宙实时状态'}
         whileHover={{ scale: 1.05 }}
         whileTap={{ scale: 0.95 }}
         onClick={() => setIsExpanded(!isExpanded)}
         className={cn(
-          "w-12 h-12 rounded-full border shadow-xl flex items-center justify-center transition-all duration-300",
-          isExpanded ? theme.colors.accent : "bg-white/5 border-white/10 text-white/50",
-          isExpanded && (theme.id === 'hacker' ? "text-black" : "text-white")
+          'w-12 h-12 rounded-full border shadow-xl flex items-center justify-center transition-all duration-300 cursor-pointer backdrop-blur-xl',
+          isExpanded
+            ? cn(theme.colors.accent, theme.id === 'hacker' ? 'text-black border-transparent' : 'text-white border-transparent')
+            : currentUniverse === 'hacker'
+              ? 'bg-white/[0.06] border-white/15 text-white/75 hover:text-white'
+              : currentUniverse === 'art'
+                ? 'bg-white/85 border-black/15 text-[#1a1a1a]/75 hover:text-[#1a1a1a]'
+                : 'bg-white/85 border-[#ff94b4]/35 text-[#d83f79] hover:text-[#be185d]',
         )}
       >
         {isExpanded ? <Activity className="w-5 h-5" /> : <Logs className="w-5 h-5" />}

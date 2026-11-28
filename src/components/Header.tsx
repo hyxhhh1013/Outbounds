@@ -4,17 +4,24 @@ import React, { useState } from 'react';
 import { useUniverse } from '@/context/UniverseContext';
 import { useUI } from '@/context/UIContext';
 import { useApp } from '@/context/AppContext';
+import { UniverseType } from '@/constants/themes';
 import { cn } from '@/lib/utils';
-import { User, Bell, Plus } from 'lucide-react';
+import { User, Bell, Plus, ArrowUpRight, Terminal, Palette, Sparkles } from 'lucide-react';
 import { motion, useScroll, useMotionValueEvent } from 'framer-motion';
 
+const UNIVERSE_TABS: Array<{ id: UniverseType; label: string; icon: React.ComponentType<{ className?: string }> }> = [
+  { id: 'hacker', label: '极客', icon: Terminal },
+  { id: 'art', label: '艺术', icon: Palette },
+  { id: 'acg', label: '二次元', icon: Sparkles },
+];
+
 export function Header() {
-  const { theme } = useUniverse();
+  const { currentUniverse, theme, switchUniverse } = useUniverse();
   const {
-    isChatOpen, setIsChatOpen,
-    isPostOpen, setIsPostOpen,
-    isNotifOpen, setIsNotifOpen,
-    isProfileOpen, setIsProfileOpen,
+    setIsChatOpen,
+    setIsPostOpen,
+    setIsNotifOpen,
+    setIsProfileOpen,
     setIsAuthOpen,
   } = useUI();
   const { setActiveChatUser, setActiveChatId, user } = useApp();
@@ -30,7 +37,7 @@ export function Header() {
 
   const { scrollY } = useScroll();
 
-  useMotionValueEvent(scrollY, "change", (latest) => {
+  useMotionValueEvent(scrollY, 'change', (latest) => {
     const previous = scrollY.getPrevious() || 0;
     if (latest > previous && latest > 100) {
       setIsHidden(true);
@@ -39,89 +46,172 @@ export function Header() {
     }
   });
 
+  const headerSurface =
+    currentUniverse === 'hacker'
+      ? 'bg-[#06070a]/75 border-white/10 text-white shadow-[0_8px_32px_rgba(0,0,0,0.45)]'
+      : currentUniverse === 'art'
+        ? 'bg-[#f4f1ea]/85 border-black/10 text-[#1a1a1a] shadow-[0_4px_20px_rgba(26,26,26,0.06)]'
+        : 'bg-white/75 border-[#ff94b4]/25 text-[#c8326b] shadow-[0_6px_24px_rgba(255,107,157,0.14)]';
+
+  const pillContainer =
+    currentUniverse === 'hacker'
+      ? 'bg-white/[0.06] border-white/10'
+      : currentUniverse === 'art'
+        ? 'bg-black/[0.05] border-black/10'
+        : 'bg-[#ff94b4]/15 border-[#ff94b4]/30';
+
+  const iconBtnClass =
+    currentUniverse === 'hacker'
+      ? 'bg-white/[0.06] border-white/10 text-white/75 hover:text-white hover:border-[#2de38e]/50'
+      : currentUniverse === 'art'
+        ? 'bg-black/[0.04] border-black/10 text-[#1a1a1a]/75 hover:text-[#1a1a1a] hover:border-[#8c7e6a]'
+        : 'bg-white/80 border-[#ff94b4]/30 text-[#d83f79] hover:border-[#ff6b9d]';
+
   return (
     <motion.header
-      animate={{
-        y: isHidden ? -100 : 0,
-      }}
-      transition={{ duration: 0.3 }}
+      animate={{ y: isHidden ? -100 : 0 }}
+      transition={{ duration: 0.28 }}
       className={cn(
-        "fixed top-0 left-0 right-0 z-50 h-16 flex items-center justify-between px-6 lg:px-12 transition-all duration-500",
-        "bg-black/20 backdrop-blur-xl border-b border-white/5 shadow-lg"
+        'fixed top-0 left-0 right-0 z-50 h-16 flex items-center justify-between px-4 sm:px-6 lg:px-10 backdrop-blur-xl border-b transition-colors duration-500',
+        headerSurface,
       )}
     >
-      <div className="flex items-center">
-        <div
-          className="flex items-center gap-3 cursor-pointer group"
+      {/* 左侧品牌徽标 */}
+      <div className="flex items-center gap-3">
+        <button
+          type="button"
+          className="flex items-center gap-2.5 cursor-pointer group"
           onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+          aria-label="回到界外顶部"
         >
-          <div className={cn("w-8 h-8 rounded-lg flex items-center justify-center font-black text-lg", theme.colors.accent, theme.id === 'hacker' ? 'text-black' : 'text-white')}>
+          <div
+            className={cn(
+              'w-8 h-8 rounded-lg flex items-center justify-center font-black text-base transition-transform group-hover:scale-105',
+              theme.colors.accent,
+              theme.id === 'hacker' ? 'text-black' : 'text-white',
+            )}
+          >
             {theme.name[0]}
           </div>
-          <span className="text-lg font-bold tracking-tight">
-            {theme.name}
-          </span>
+          <div className="flex flex-col items-start leading-tight">
+            <span className="text-sm sm:text-base font-bold tracking-tight">{theme.name}</span>
+            <span className="text-[9px] font-mono uppercase tracking-[0.18em] opacity-55 hidden sm:inline">
+              OUTBOUNDS
+            </span>
+          </div>
+        </button>
+
+        {/* 三宇宙直达切换胶囊（桌面端） */}
+        <div
+          role="tablist"
+          aria-label="切换平行宇宙"
+          className={cn('hidden md:flex items-center p-1 rounded-full border ml-3', pillContainer)}
+        >
+          {UNIVERSE_TABS.map((u) => {
+            const Icon = u.icon;
+            const active = currentUniverse === u.id;
+            return (
+              <button
+                key={u.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => switchUniverse(u.id)}
+                className={cn(
+                  'relative px-3 py-1 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer',
+                  active
+                    ? currentUniverse === 'hacker'
+                      ? 'text-black'
+                      : 'text-white'
+                    : 'opacity-65 hover:opacity-100',
+                )}
+              >
+                {active && (
+                  <motion.div
+                    layoutId="header-universe-pill"
+                    className={cn('absolute inset-0 rounded-full', theme.colors.accent)}
+                    transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                  />
+                )}
+                <Icon className="w-3.5 h-3.5 relative z-10" />
+                <span className="relative z-10">{u.label}</span>
+              </button>
+            );
+          })}
         </div>
       </div>
 
-      <div className="hidden md:flex items-center gap-8">
+      {/* 中间功能导航（桌面端） */}
+      <div className="hidden lg:flex items-center gap-7">
         <button
+          type="button"
           onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-          className="text-sm font-bold opacity-60 hover:opacity-100 transition-opacity"
+          className="text-xs font-bold uppercase tracking-widest opacity-70 hover:opacity-100 transition-opacity cursor-pointer"
         >
           探索
         </button>
-
         <button
+          type="button"
           onClick={() => setIsPostOpen(true)}
-          className="text-sm font-bold opacity-60 hover:opacity-100 transition-opacity"
+          className="text-xs font-bold uppercase tracking-widest opacity-70 hover:opacity-100 transition-opacity cursor-pointer"
         >
           发布
         </button>
-
         <button
+          type="button"
           onClick={() => {
             setActiveChatUser(null);
             setActiveChatId(null);
             setIsChatOpen(true);
           }}
-          className="text-sm font-bold opacity-60 hover:opacity-100 transition-opacity"
+          className="text-xs font-bold uppercase tracking-widest opacity-70 hover:opacity-100 transition-opacity cursor-pointer"
         >
           消息
         </button>
       </div>
 
-      <div className="flex items-center gap-3 lg:gap-6">
+      {/* 右侧操作与主站回链 */}
+      <div className="flex items-center gap-2 sm:gap-2.5">
+        <a
+          href="https://hyxhhh.site/"
+          target="_blank"
+          rel="noopener noreferrer"
+          className={cn(
+            'hidden sm:inline-flex items-center gap-1 h-9 px-3 rounded-full border text-[11px] font-mono tracking-wider transition-all',
+            iconBtnClass,
+          )}
+          title="返回作者个人门户 hyxhhh.site"
+        >
+          <span>奕轩.Dev</span>
+          <ArrowUpRight className="w-3 h-3 opacity-75" />
+        </a>
+
         <button
+          type="button"
           onClick={() => setIsPostOpen(true)}
-          className={cn(
-            "md:hidden p-2 rounded-lg bg-white/5 border border-white/10",
-            theme.colors.foreground
-          )}
+          aria-label="发布动态卡片"
+          className={cn('md:hidden w-9 h-9 rounded-full border flex items-center justify-center transition-all cursor-pointer', iconBtnClass)}
         >
-          <Plus className="w-5 h-5 opacity-60" />
+          <Plus className="w-4 h-4" />
         </button>
 
         <button
+          type="button"
           onClick={() => setIsNotifOpen(true)}
-          className="opacity-40 hover:opacity-100 transition-opacity relative p-2"
+          aria-label="查看系统通知"
+          className={cn('w-9 h-9 rounded-full border flex items-center justify-center relative transition-all cursor-pointer', iconBtnClass)}
         >
-          <Bell className="w-5 h-5" />
-          <span className={cn(
-            "absolute top-2 right-2 w-1.5 h-1.5 rounded-full",
-            theme.colors.accent
-          )} />
+          <Bell className="w-4 h-4" />
+          <span className={cn('absolute top-2 right-2 w-1.5 h-1.5 rounded-full', theme.colors.accent)} />
         </button>
 
         <button
+          type="button"
           onClick={handleProfileClick}
-          className={cn(
-            "w-9 h-9 flex items-center justify-center rounded-full border transition-transform hover:scale-105 active:scale-95",
-            theme.colors.primary,
-            "bg-white/5"
-          )}
+          aria-label={user ? '打开个人中心' : '登录或注册'}
+          className={cn('w-9 h-9 rounded-full border flex items-center justify-center transition-transform hover:scale-105 active:scale-95 cursor-pointer', iconBtnClass)}
         >
-          <User className="w-4 h-4 opacity-70" />
+          <User className="w-4 h-4" />
         </button>
       </div>
     </motion.header>

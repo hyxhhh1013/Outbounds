@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useUniverse } from '@/context/UniverseContext';
 import { useApp } from '@/context/AppContext';
+import { withBasePath } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import { X, Image as ImageIcon, Link as LinkIcon, Type, Hash, Send, Sparkles, Plus, DollarSign } from 'lucide-react';
 
@@ -32,7 +33,7 @@ export function PostModal({ isOpen, onClose }: PostModalProps) {
 
     setIsSubmitting(true);
     try {
-      const response = await fetch('/api/cards', {
+      const response = await fetch(withBasePath('/api/cards'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

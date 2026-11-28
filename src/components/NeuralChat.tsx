@@ -125,13 +125,18 @@ export function NeuralChat() {
   return (
     <>
       <motion.button
+        type="button"
+        aria-label={isOpen ? '关闭神经链接聊天' : '打开神经链接聊天'}
         whileHover={{ scale: 1.05 }}
         whileTap={{ scale: 0.95 }}
         onClick={() => setIsOpen(!isOpen)}
         className={cn(
-          "fixed bottom-8 right-8 z-40 w-14 h-14 rounded-2xl flex items-center justify-center shadow-2xl transition-all duration-500",
-          theme.colors.primary,
-          "border border-white/20 backdrop-blur-xl group"
+          'fixed bottom-24 md:bottom-8 right-5 md:right-8 z-40 w-13 h-13 md:w-14 md:h-14 rounded-2xl flex items-center justify-center shadow-2xl transition-all duration-300 border backdrop-blur-xl group cursor-pointer',
+          currentUniverse === 'hacker'
+            ? 'bg-[#0d0d10]/85 border-white/15 text-white hover:border-[#2de38e]/60'
+            : currentUniverse === 'art'
+              ? 'bg-white/90 border-black/15 text-[#1a1a1a] hover:border-[#8c7e6a]'
+              : 'bg-white/90 border-[#ff94b4]/40 text-[#d83f79] hover:border-[#ff6b9d]',
         )}
       >
         {isOpen ? <X className="w-6 h-6" /> : (
@@ -243,9 +248,16 @@ export function NeuralChat() {
                   onChange={(e) => setInputValue(e.target.value)}
                   onKeyDown={(e) => e.key === 'Enter' && handleSend()}
                   placeholder="发送消息..."
-                  className="w-full bg-white/5 border border-white/5 rounded-2xl py-3.5 pl-5 pr-14 text-xs focus:outline-none focus:bg-white/10 transition-all"
+                  className={cn(
+                    'w-full border rounded-2xl py-3.5 pl-5 pr-14 text-xs focus:outline-none transition-all',
+                    currentUniverse === 'hacker'
+                      ? 'bg-white/[0.06] border-white/10 focus:bg-white/10 text-white placeholder:text-white/40'
+                      : 'bg-black/[0.04] border-black/10 focus:bg-black/[0.06] placeholder:opacity-50',
+                  )}
                 />
                 <button
+                  type="button"
+                  aria-label="发送消息"
                   onClick={handleSend}
                   disabled={!inputValue.trim()}
                   className={cn(
