@@ -79,7 +79,8 @@ export async function POST(request: NextRequest) {
 
     const { message, currentUniverse, homeUniverse, mode, card } = parsed.data;
     const apiKey = process.env.ZHIPU_API_KEY || process.env.OPENAI_API_KEY || '';
-    const baseUrl = (process.env.ZHIPU_BASE_URL || 'https://open.bigmodel.cn/api/paas/v4').replace(/\/+$/, '');
+    const rawBaseUrl = (process.env.ZHIPU_BASE_URL || 'https://open.bigmodel.cn/api/paas/v4').replace(/\/+$/, '');
+    const baseUrl = rawBaseUrl.replace(/\/chat\/completions$/, '');
     const model = process.env.ZHIPU_MODEL || 'glm-4-flash';
 
     if (!apiKey) {

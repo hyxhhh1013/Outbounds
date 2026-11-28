@@ -29,8 +29,8 @@ export function UnlockedContent({ card, isMember, isJoining, onJoinGuild }: Unlo
             currentUniverse === 'art' ? '— 杰作已揭晓 —' :
               '★ 秘密情报已解锁 ★'}
         </h5>
-        <div className="space-y-4 text-sm lg:text-base opacity-80 leading-relaxed font-medium">
-          <p>
+        <div className="space-y-4 text-sm lg:text-base opacity-85 leading-relaxed font-medium">
+          <p className="whitespace-pre-line">
             {card.content || "该节点内容已损坏或尚未填充。"}
           </p>
           {currentUniverse === 'hacker' && (
@@ -66,18 +66,18 @@ export function UnlockedContent({ card, isMember, isJoining, onJoinGuild }: Unlo
               • 阵营：异世界特遣队
             </p>
           )}
-          <div className="grid grid-cols-2 gap-4 mt-6">
-            <div className="p-4 rounded-xl bg-white/5 border border-white/10 flex flex-col">
-              <span className="text-[10px] font-bold opacity-30 uppercase mb-1">附件</span>
-              <span className="text-xs font-black">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-6">
+            <div className="p-3.5 rounded-xl bg-current/[0.04] border border-current/12 flex flex-col min-w-0">
+              <span className="text-[10px] font-bold opacity-45 uppercase mb-1">附件</span>
+              <span className="text-xs font-mono font-black truncate">
                 {currentUniverse === 'hacker' ? 'CORE_SPEC.pdf' :
                   currentUniverse === 'art' ? 'EXHIBITION_MAP.pdf' :
                     'CHARACTER_SET.zip'}
               </span>
             </div>
-            <div className="p-4 rounded-xl bg-white/5 border border-white/10 flex flex-col">
-              <span className="text-[10px] font-bold opacity-30 uppercase mb-1">访问令牌</span>
-              <span className={cn("text-xs font-mono font-black", theme.colors.foreground)}>
+            <div className="p-3.5 rounded-xl bg-current/[0.04] border border-current/12 flex flex-col min-w-0">
+              <span className="text-[10px] font-bold opacity-45 uppercase mb-1">访问令牌</span>
+              <span className={cn("text-xs font-mono font-black truncate", theme.colors.foreground)}>
                 {currentUniverse === 'hacker' ? 'X-882-KJ' :
                   currentUniverse === 'art' ? 'ART-991-A' :
                     'ACG-001-SSR'}

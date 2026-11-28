@@ -287,8 +287,8 @@ export function CardStack() {
             currentUniverse === 'hacker'
               ? 'border-emerald-400/35 bg-emerald-400/10 text-emerald-300 hover:bg-emerald-400/20'
               : currentUniverse === 'art'
-                ? 'border-black/15 bg-black/[0.05] text-[#1a1a1a] hover:bg-black/10'
-                : 'border-[#ff7ea8]/45 bg-[#ff7ea8]/12 text-[#831843] hover:bg-[#ff7ea8]/20',
+                ? 'border-black/15 bg-white/92 text-[#1a1a1a] hover:bg-white'
+                : 'border-[#ff7ea8]/45 bg-white/92 text-[#831843] hover:bg-white',
           )}
         >
           <Languages className="w-4 h-4" />
